@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { supabase, cloudEnabled } from '../lib/supabase'
+import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabase'
+
+const APP_URL = window.location.origin + window.location.pathname
 import { mergeData } from '../lib/merge'
 import { useAppData } from './AppData'
 
@@ -86,7 +88,7 @@ export function SyncProvider({ children }) {
   }, [user, syncNow])
 
   const signUp = useCallback(async (email, password) => {
-    const { data, error: e } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
+    const { data, error: e } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: APP_URL } })
     if (e) return { error: e.message }
     if (!data.session) return { confirm: true }
     return {}
@@ -99,7 +101,22 @@ export function SyncProvider({ children }) {
   }, [])
 
   const resetPassword = useCallback(async (email) => {
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname })
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: APP_URL })
+    return e ? { error: e.message } : {}
+  }, [])
+
+  // Which social logins are switched on in Supabase (so we never show a dead button).
+  const [providers, setProviders] = useState({})
+  useEffect(() => {
+    if (!supabase) return
+    fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
+      .then((r) => r.json())
+      .then((s) => setProviders(s.external || {}))
+      .catch(() => {})
+  }, [])
+
+  const signInWith = useCallback(async (provider) => {
+    const { error: e } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: APP_URL } })
     return e ? { error: e.message } : {}
   }, [])
 
@@ -109,7 +126,7 @@ export function SyncProvider({ children }) {
     setStatus('idle')
   }, [])
 
-  const value = { enabled: cloudEnabled, user, status, lastSynced, error, syncNow, signUp, signIn, signOut, resetPassword }
+  const value = { enabled: cloudEnabled, user, status, lastSynced, error, syncNow, signUp, signIn, signOut, resetPassword, providers, signInWith }
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>
 }
 
