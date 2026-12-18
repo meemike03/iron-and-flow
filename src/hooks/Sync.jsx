@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY } from '../lib/supabase'
+import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY, isStandalone, takeHandoff } from '../lib/supabase'
 
 const APP_URL = window.location.origin + window.location.pathname
 import { mergeData } from '../lib/merge'
 import { useAppData } from './AppData'
 
 const SyncContext = createContext(null)
+const HANDOFF_KEY = 'ironflow:handoff'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -116,9 +117,41 @@ export function SyncProvider({ children }) {
   }, [])
 
   const signInWith = useCallback(async (provider) => {
-    const { error: e } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: APP_URL } })
+    let redirectTo = APP_URL
+    if (isStandalone()) {
+      const nonce = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('')
+      localStorage.setItem(HANDOFF_KEY, JSON.stringify({ nonce, at: Date.now() }))
+      redirectTo = `${APP_URL}?handoff=${nonce}`
+    }
+    const { error: e } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
     return e ? { error: e.message } : {}
   }, [])
+
+  // Finish a Google sign-in that completed in the Safari sheet (installed iPhone app).
+  useEffect(() => {
+    if (!supabase || user) return
+    let stop = false
+    const check = async () => {
+      let pending
+      try { pending = JSON.parse(localStorage.getItem(HANDOFF_KEY) || 'null') } catch { pending = null }
+      if (!pending) return
+      if (Date.now() - pending.at > 10 * 60 * 1000) { localStorage.removeItem(HANDOFF_KEY); return }
+      const code = await takeHandoff(pending.nonce)
+      if (stop || !code) return
+      localStorage.removeItem(HANDOFF_KEY)
+      await supabase.auth.exchangeCodeForSession(code)
+    }
+    check()
+    const id = setInterval(check, 2000)
+    const onVis = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVis)
+    return () => { stop = true; clearInterval(id); document.removeEventListener('visibilitychange', onVis) }
+  }, [user])
+  useEffect(() => {
+    if (!user) return
+    localStorage.removeItem(HANDOFF_KEY)
+    if (/[?&](handoff|code)=/.test(window.location.search)) window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+  }, [user])
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()

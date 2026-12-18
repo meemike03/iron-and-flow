@@ -1,13 +1,39 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const params = new URLSearchParams(window.location.search)
+const handoff = params.get('handoff')
+const code = params.get('code')
+const standalone = window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
+
+function SheetDone({ ok }) {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-950 p-8 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-3xl text-slate-950">{ok ? '✓' : '!'}</div>
+      <h1 className="text-2xl font-black">{ok ? "You're signed in" : 'Sign-in hit a snag'}</h1>
+      <p className="max-w-xs text-slate-300">
+        {ok ? <>Tap <b>Done</b> at the top (or swipe down) to go back to Iron &amp; Flow. It finishes signing you in by itself.</> : 'Go back to the app and try Continue with Google again.'}
+      </p>
+    </div>
+  )
+}
+
+const root = createRoot(document.getElementById('root'))
+
+if (handoff && !standalone) {
+  // We're in the Safari sheet that an installed app opened for Google sign-in.
+  window.history.replaceState(null, '', window.location.pathname)
+  import('./lib/supabase.js').then(({ putHandoff }) => (code ? putHandoff(handoff, code) : false))
+    .catch(() => false)
+    .then((ok) => root.render(<SheetDone ok={!!ok} />))
+} else {
+  import('./App.jsx').then(({ default: App }) => root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ))
+}
 
 // Offline support when installed to the home screen. Skipped where service workers aren't allowed.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
