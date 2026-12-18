@@ -61,7 +61,7 @@ export function Card({ className = '', children, ...props }) {
 }
 
 /** Bottom sheet on mobile, centered dialog on desktop. Closes on Escape and backdrop click. */
-export function Modal({ open, onClose, title, children, footer, wide = false }) {
+export function Modal({ open, onClose, title, children, footer, wide = false, layer = 'z-50' }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -76,7 +76,7 @@ export function Modal({ open, onClose, title, children, footer, wide = false }) 
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+    <div className={`fixed inset-0 ${layer} flex items-end justify-center sm:items-center sm:p-6`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
       <div className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-slate-900 ring-1 ring-white/10 sm:rounded-3xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}>
         <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">

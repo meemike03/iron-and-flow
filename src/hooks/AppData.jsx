@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo } from 'react'
 import { BUILT_IN_WORKOUTS } from '../data/workouts'
 import { useLocalStorage, isArray, isPlainObject } from './useLocalStorage'
 import { addDays, dateKey, parseKey, startOfWeek, todayKey, uid } from '../lib/utils'
+import { updateRecords } from '../lib/pro'
 
 const AppDataContext = createContext(null)
 
@@ -10,7 +11,7 @@ const isStreak = (v) => isPlainObject(v) && typeof v.current === 'number' && typ
 const isSchedule = (v) => isPlainObject(v) && Object.values(v).every(isArray)
 const isWorkoutList = (v) => isArray(v) && v.every((w) => isPlainObject(w) && w.id && isArray(w.exercises))
 const isHistory = (v) => isArray(v) && v.every((h) => isPlainObject(h) && h.date)
-export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', onboarded: false }
+export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', theme: 'dark', onboarded: false }
 const isProfile = (v) => isPlainObject(v) && typeof v.name === 'string'
 
 export function AppDataProvider({ children }) {
@@ -21,6 +22,8 @@ export function AppDataProvider({ children }) {
   const [userStreak, setStreak] = useLocalStorage('userStreak', EMPTY_STREAK, isStreak)
   const [storedProfile, setProfile] = useLocalStorage('profile', DEFAULT_PROFILE, isProfile)
   const [deletedIds, setDeletedIds] = useLocalStorage('deletedIds', [], isArray)
+  const [personalRecords, setRecords] = useLocalStorage('personalRecords', {}, isPlainObject)
+  const [muted, setMuted] = useLocalStorage('muted', false, (v) => typeof v === 'boolean')
   const tombstone = useCallback((ids) => {
     if (!ids.length) return
     setDeletedIds((prev) => [...new Set([...prev, ...ids])].slice(-3000))
@@ -31,8 +34,8 @@ export function AppDataProvider({ children }) {
   // ---------- Backup / restore ----------
   const exportData = useCallback(() => JSON.stringify({
     app: 'iron-and-flow', version: 1, exportedAt: new Date().toISOString(),
-    profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak,
-  }), [profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak])
+    profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, personalRecords,
+  }), [profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, personalRecords])
 
   const importData = useCallback((text) => {
     let d
@@ -43,17 +46,18 @@ export function AppDataProvider({ children }) {
     if (isHistory(d.completedHistory)) setHistory(d.completedHistory)
     if (isWorkoutList(d.customWorkouts)) setCustom(d.customWorkouts)
     if (isStreak(d.userStreak)) setStreak(d.userStreak)
+    if (isPlainObject(d.personalRecords)) setRecords(d.personalRecords)
     return null
-  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak])
+  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setRecords])
 
   const resetAll = useCallback(() => {
-    setProfile(DEFAULT_PROFILE); setScheduledRaw({}); setHistory([]); setCustom([]); setStreak(EMPTY_STREAK); setDeletedIds([])
-  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds])
+    setProfile(DEFAULT_PROFILE); setScheduledRaw({}); setHistory([]); setCustom([]); setStreak(EMPTY_STREAK); setDeletedIds([]); setRecords({})
+  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds, setRecords])
 
   // ---------- Cloud sync helpers ----------
   const snapshot = useMemo(() => ({
-    profile: storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds,
-  }), [storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds])
+    profile: storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, personalRecords,
+  }), [storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, personalRecords])
 
   const applySnapshot = useCallback((d) => {
     if (isProfile(d.profile)) setProfile({ ...DEFAULT_PROFILE, ...d.profile })
@@ -62,7 +66,8 @@ export function AppDataProvider({ children }) {
     if (isWorkoutList(d.customWorkouts)) setCustom(d.customWorkouts)
     if (isStreak(d.userStreak)) setStreak(d.userStreak)
     if (isArray(d.deletedIds)) setDeletedIds(d.deletedIds)
-  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds])
+    if (isPlainObject(d.personalRecords)) setRecords(d.personalRecords)
+  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds, setRecords])
 
   // Records removed entry ids so a sync with another device doesn't bring them back.
   const setScheduled = useCallback((updater) => {
@@ -170,6 +175,7 @@ export function AppDataProvider({ children }) {
     const key = todayKey()
     const entry = { id: uid(), date: key, completedAt: new Date().toISOString(), ...session }
     setHistory((prev) => [entry, ...prev])
+    setRecords((prev) => updateRecords(prev, session))
 
     // Mark today's matching scheduled item as done (or add a completed marker).
     setScheduled((prev) => {
@@ -186,7 +192,7 @@ export function AppDataProvider({ children }) {
       return { current, best: Math.max(prev.best || 0, current), lastWorkoutDate: key }
     })
     return entry
-  }, [setHistory, setScheduled, setStreak, effectiveStreak])
+  }, [setHistory, setScheduled, setStreak, setRecords, effectiveStreak])
 
   // ---------- Derived stats ----------
   const stats = useMemo(() => {
@@ -209,6 +215,7 @@ export function AppDataProvider({ children }) {
     allWorkouts, getWorkout,
     scheduleWorkout, markRestDay, removeScheduled, applyPlan, clearFuturePlan,
     saveCustomWorkout, deleteCustomWorkout, logWorkout, stats,
+    personalRecords, muted, setMuted,
     profile, updateProfile, exportData, importData, resetAll, snapshot, applySnapshot,
   }
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>

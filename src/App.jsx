@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck } from 'lucide-react'
+import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck, Settings } from 'lucide-react'
 import { AppDataProvider } from './hooks/AppData'
 import { UIContext } from './hooks/ui'
 import Dashboard from './views/Dashboard'
@@ -13,6 +13,7 @@ import Player from './components/Player'
 import { Avatar, Onboarding, ProfileModal } from './components/Profile'
 import { useAppData } from './hooks/AppData'
 import { SyncProvider } from './hooks/Sync'
+import SettingsModal from './components/Settings'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -47,6 +48,7 @@ function Shell() {
   const [player, setPlayer] = useState(null) // { workoutId, scheduledEntryId, key }
   const [toastMsg, setToastMsg] = useState(null)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { profile } = useAppData()
   const toastTimer = useRef(null)
   const mainRef = useRef(null)
@@ -57,6 +59,12 @@ function Shell() {
     toastTimer.current = setTimeout(() => setToastMsg(null), 2600)
   }, [])
   useEffect(() => () => clearTimeout(toastTimer.current), [])
+
+  useEffect(() => {
+    const light = profile.theme === 'light'
+    document.documentElement.classList.toggle('light', light)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f1f5f9' : '#020617')
+  }, [profile.theme])
 
   const goTo = useCallback((id, params = {}) => {
     setTab(id)
@@ -75,6 +83,7 @@ function Shell() {
     openDetail: setDetailId,
     openSchedule: (workoutId, date) => setScheduleState({ workoutId, date }),
     openProfile: () => setProfileOpen(true),
+    openSettings: () => setSettingsOpen(true),
   }
 
   return (
@@ -100,7 +109,10 @@ function Shell() {
               )
             })}
           </nav>
-          <button type="button" onClick={() => setProfileOpen(true)} className="mt-auto flex items-center gap-3 rounded-2xl bg-slate-900 p-3 text-left ring-1 ring-white/10 transition hover:bg-slate-800">
+          <button type="button" onClick={() => setSettingsOpen(true)} className="mt-auto flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition-colors hover:bg-white/5 hover:text-white">
+            <Settings className="h-5 w-5" aria-hidden="true" />Settings
+          </button>
+          <button type="button" onClick={() => setProfileOpen(true)} className="mt-2 flex items-center gap-3 rounded-2xl bg-slate-900 p-3 text-left ring-1 ring-white/10 transition hover:bg-slate-800">
             <Avatar size="sm" decorative />
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold">{profile.name || 'Your profile'}</span>
@@ -112,7 +124,12 @@ function Shell() {
         {/* Mobile header */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-slate-950/85 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
           <Logo />
-          <Avatar onClick={() => setProfileOpen(true)} />
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white">
+              <Settings className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <Avatar onClick={() => setProfileOpen(true)} />
+          </div>
         </header>
 
         <main ref={mainRef} className="md:pl-64">
@@ -149,6 +166,7 @@ function Shell() {
         <WorkoutDetail workoutId={detailId} onClose={() => setDetailId(null)} />
         <ScheduleModal state={scheduleState} onClose={() => setScheduleState(null)} />
         {profileOpen && <ProfileModal open onClose={() => setProfileOpen(false)} />}
+        {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         {!profile.onboarded && <Onboarding />}
         {player && <Player key={player.key} config={player} onExit={() => setPlayer(null)} />}
 

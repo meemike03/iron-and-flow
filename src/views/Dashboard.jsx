@@ -7,6 +7,7 @@ import { useUI } from '../hooks/ui'
 import { FULL_STRETCH_ID, QUICK_WARMUP_ID } from '../data/workouts'
 import { addDays, dateKey, estimateMinutes, formatClock, prettyDate, todayKey } from '../lib/utils'
 import { Button, CategoryBadge, Card, SectionTitle } from '../components/ui'
+import RecoveryMap from '../components/RecoveryMap'
 
 function greeting() {
   const h = new Date().getHours()
@@ -136,6 +137,8 @@ export default function Dashboard() {
           </Card>
         ))}
       </div>
+
+      <RecoveryMap />
 
       <section>
         <SectionTitle>Quick access</SectionTitle>

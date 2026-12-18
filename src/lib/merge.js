@@ -1,3 +1,4 @@
+import { mergeRecords } from './pro'
 // Merge two data snapshots (local + cloud) without losing anything from either side.
 
 const byId = (a = [], b = []) => {
@@ -53,5 +54,6 @@ export function mergeData(local = {}, remote = {}) {
     customWorkouts: byId(local.customWorkouts, remote.customWorkouts).filter(keep),
     userStreak: mergeStreak(local.userStreak, remote.userStreak),
     deletedIds,
+    personalRecords: mergeRecords(local.personalRecords, remote.personalRecords),
   }
 }

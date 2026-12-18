@@ -83,24 +83,3 @@ export function useElapsed(startedAt) {
   }, [])
   return Math.max(0, Math.floor((now - startedAt) / 1000))
 }
-
-/** Short beep + vibration when a timer ends. Fails silently where unsupported. */
-export function cue() {
-  try {
-    navigator.vibrate?.(200)
-    const Ctx = window.AudioContext || window.webkitAudioContext
-    if (!Ctx) return
-    const ctx = new Ctx()
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.frequency.value = 880
-    gain.gain.setValueAtTime(0.15, ctx.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35)
-    osc.connect(gain).connect(ctx.destination)
-    osc.start()
-    osc.stop(ctx.currentTime + 0.35)
-    osc.onended = () => ctx.close()
-  } catch {
-    // no audio available
-  }
-}
