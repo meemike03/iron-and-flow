@@ -4,6 +4,8 @@ import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { GOALS, generatePlan } from '../lib/planner'
 import { Button, Modal, Segmented, Select } from './ui'
+import { AccountForm, AccountPanel } from './Account'
+import { useSync } from '../hooks/Sync'
 
 const isStandalone = () => {
   try {
@@ -81,6 +83,8 @@ export function Onboarding() {
   const { toast } = useUI()
   const [draft, setDraft] = useState(profile)
   const [makePlan, setMakePlan] = useState(true)
+  const [loggingIn, setLoggingIn] = useState(false)
+  const sync = useSync()
 
   const finish = (skip = false) => {
     updateProfile({ ...(skip ? {} : draft), onboarded: true })
@@ -98,6 +102,21 @@ export function Onboarding() {
         </div>
         <h1 className="mt-5 text-3xl font-black leading-tight">Welcome to IRON <span className="text-emerald-400">&amp;</span> FLOW</h1>
         <p className="mt-2 text-slate-400">Tell us a little about you and we'll set the app up around your training.</p>
+        {sync?.enabled && (
+          <div className="mt-6 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
+            {loggingIn ? (
+              <>
+                <p className="mb-3 font-semibold">Log in to bring back your data</p>
+                <AccountForm initialMode="login" />
+                <button type="button" onClick={() => setLoggingIn(false)} className="mt-3 w-full text-sm text-slate-400 hover:text-white">I'm new here</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setLoggingIn(true)} className="w-full text-left text-sm text-slate-300">
+                Already have an account? <span className="font-semibold text-cyan-300">Log in</span>
+              </button>
+            )}
+          </div>
+        )}
         <div className="mt-7"><ProfileFields draft={draft} setDraft={setDraft} /></div>
         <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
           <input type="checkbox" checked={makePlan} onChange={(e) => setMakePlan(e.target.checked)} className="mt-1 h-5 w-5 accent-emerald-500" />
@@ -173,6 +192,7 @@ export function ProfileModal({ open, onClose }) {
           </div>
         ))}
       </div>
+      <div className="-mt-6 mb-6"><AccountPanel /></div>
       <ProfileFields draft={draft} setDraft={setDraft} />
 
       {!isStandalone() && (

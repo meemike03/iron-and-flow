@@ -24,11 +24,11 @@ const VARIANTS = {
   danger: 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 ring-1 ring-inset ring-rose-500/30',
 }
 
-export function Button({ variant = 'primary', size = 'md', className = '', icon: Icon, children, ...props }) {
+export function Button({ variant = 'primary', size = 'md', className = '', icon: Icon, children, type = 'button', ...props }) {
   const sizes = { sm: 'h-9 px-3 text-sm gap-1.5', md: 'h-11 px-4 text-sm gap-2', lg: 'h-12 px-5 text-base gap-2' }
   return (
     <button
-      type="button"
+      type={type}
       className={`inline-flex items-center justify-center rounded-xl font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${sizes[size]} ${VARIANTS[variant]} ${className}`}
       {...props}
     >

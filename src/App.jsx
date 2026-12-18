@@ -12,6 +12,7 @@ import ScheduleModal from './components/ScheduleModal'
 import Player from './components/Player'
 import { Avatar, Onboarding, ProfileModal } from './components/Profile'
 import { useAppData } from './hooks/AppData'
+import { SyncProvider } from './hooks/Sync'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -167,7 +168,9 @@ function Shell() {
 export default function App() {
   return (
     <AppDataProvider>
-      <Shell />
+      <SyncProvider>
+        <Shell />
+      </SyncProvider>
     </AppDataProvider>
   )
 }
