@@ -1,0 +1,191 @@
+import { createContext, useCallback, useContext, useMemo } from 'react'
+import { BUILT_IN_WORKOUTS } from '../data/workouts'
+import { useLocalStorage, isArray, isPlainObject } from './useLocalStorage'
+import { addDays, dateKey, parseKey, startOfWeek, todayKey, uid } from '../lib/utils'
+
+const AppDataContext = createContext(null)
+
+const EMPTY_STREAK = { current: 0, best: 0, lastWorkoutDate: null }
+const isStreak = (v) => isPlainObject(v) && typeof v.current === 'number' && typeof v.best === 'number'
+const isSchedule = (v) => isPlainObject(v) && Object.values(v).every(isArray)
+const isWorkoutList = (v) => isArray(v) && v.every((w) => isPlainObject(w) && w.id && isArray(w.exercises))
+const isHistory = (v) => isArray(v) && v.every((h) => isPlainObject(h) && h.date)
+export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', onboarded: false }
+const isProfile = (v) => isPlainObject(v) && typeof v.name === 'string'
+
+export function AppDataProvider({ children }) {
+  // The four persisted stores from the plan.
+  const [scheduledWorkouts, setScheduled] = useLocalStorage('scheduledWorkouts', {}, isSchedule)
+  const [completedHistory, setHistory] = useLocalStorage('completedHistory', [], isHistory)
+  const [customWorkouts, setCustom] = useLocalStorage('customWorkouts', [], isWorkoutList)
+  const [userStreak, setStreak] = useLocalStorage('userStreak', EMPTY_STREAK, isStreak)
+  const [storedProfile, setProfile] = useLocalStorage('profile', DEFAULT_PROFILE, isProfile)
+  const profile = useMemo(() => ({ ...DEFAULT_PROFILE, ...storedProfile }), [storedProfile])
+  const updateProfile = useCallback((patch) => setProfile((p) => ({ ...DEFAULT_PROFILE, ...p, ...patch })), [setProfile])
+
+  // ---------- Backup / restore ----------
+  const exportData = useCallback(() => JSON.stringify({
+    app: 'iron-and-flow', version: 1, exportedAt: new Date().toISOString(),
+    profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak,
+  }), [profile, scheduledWorkouts, completedHistory, customWorkouts, userStreak])
+
+  const importData = useCallback((text) => {
+    let d
+    try { d = JSON.parse(text) } catch { return 'That doesn\'t look like an Iron & Flow backup.' }
+    if (!isPlainObject(d) || d.app !== 'iron-and-flow') return 'That doesn\'t look like an Iron & Flow backup.'
+    if (d.profile && isProfile(d.profile)) setProfile({ ...DEFAULT_PROFILE, ...d.profile, onboarded: true })
+    if (isSchedule(d.scheduledWorkouts)) setScheduled(d.scheduledWorkouts)
+    if (isHistory(d.completedHistory)) setHistory(d.completedHistory)
+    if (isWorkoutList(d.customWorkouts)) setCustom(d.customWorkouts)
+    if (isStreak(d.userStreak)) setStreak(d.userStreak)
+    return null
+  }, [setProfile, setScheduled, setHistory, setCustom, setStreak])
+
+  const resetAll = useCallback(() => {
+    setProfile(DEFAULT_PROFILE); setScheduled({}); setHistory([]); setCustom([]); setStreak(EMPTY_STREAK)
+  }, [setProfile, setScheduled, setHistory, setCustom, setStreak])
+
+  const allWorkouts = useMemo(() => [...customWorkouts, ...BUILT_IN_WORKOUTS], [customWorkouts])
+  const workoutMap = useMemo(() => Object.fromEntries(allWorkouts.map((w) => [w.id, w])), [allWorkouts])
+  const getWorkout = useCallback((id) => workoutMap[id], [workoutMap])
+
+  // ---------- Schedule ----------
+  const scheduleWorkout = useCallback((key, workoutId) => {
+    setScheduled((prev) => {
+      const list = (prev[key] || []).filter((e) => e.type !== 'rest')
+      return { ...prev, [key]: [...list, { id: uid(), type: 'workout', workoutId, status: 'planned' }] }
+    })
+  }, [setScheduled])
+
+  const markRestDay = useCallback((key, stretchId = null) => {
+    setScheduled((prev) => {
+      const done = (prev[key] || []).filter((e) => e.status === 'done')
+      return { ...prev, [key]: [...done, { id: uid(), type: 'rest', workoutId: stretchId, status: 'planned' }] }
+    })
+  }, [setScheduled])
+
+  const removeScheduled = useCallback((key, entryId) => {
+    setScheduled((prev) => {
+      const list = (prev[key] || []).filter((e) => e.id !== entryId)
+      const next = { ...prev }
+      if (list.length) next[key] = list
+      else delete next[key]
+      return next
+    })
+  }, [setScheduled])
+
+  // Replace everything not yet completed in the plan's date range.
+  const applyPlan = useCallback((plan) => {
+    setScheduled((prev) => {
+      const next = { ...prev }
+      Object.entries(plan).forEach(([key, entries]) => {
+        const done = (prev[key] || []).filter((e) => e.status === 'done')
+        const fresh = entries.map((e) => ({ id: uid(), status: 'planned', source: 'plan', ...e }))
+        next[key] = [...done, ...fresh]
+      })
+      return next
+    })
+  }, [setScheduled])
+
+  const clearFuturePlan = useCallback(() => {
+    const today = todayKey()
+    setScheduled((prev) => {
+      const next = {}
+      Object.entries(prev).forEach(([key, list]) => {
+        const keep = key < today ? list : list.filter((e) => e.status === 'done')
+        if (keep.length) next[key] = keep
+      })
+      return next
+    })
+  }, [setScheduled])
+
+  // ---------- Custom workouts ----------
+  const saveCustomWorkout = useCallback((workout) => {
+    setCustom((prev) => {
+      const exists = prev.some((w) => w.id === workout.id)
+      return exists ? prev.map((w) => (w.id === workout.id ? workout : w)) : [workout, ...prev]
+    })
+  }, [setCustom])
+
+  const deleteCustomWorkout = useCallback((id) => {
+    setCustom((prev) => prev.filter((w) => w.id !== id))
+    setScheduled((prev) => {
+      const next = {}
+      Object.entries(prev).forEach(([key, list]) => {
+        const keep = list.filter((e) => e.workoutId !== id || e.status === 'done')
+        if (keep.length) next[key] = keep
+      })
+      return next
+    })
+  }, [setCustom, setScheduled])
+
+  // ---------- Logging & streak ----------
+  const effectiveStreak = useMemo(() => {
+    const last = userStreak.lastWorkoutDate
+    if (!last) return 0
+    const today = todayKey()
+    if (last === today) return userStreak.current
+    // Streak survives if every day since the last workout (up to yesterday) was a planned rest day.
+    let d = addDays(parseKey(last), 1)
+    while (dateKey(d) < today) {
+      const k = dateKey(d)
+      if (!(scheduledWorkouts[k] || []).some((e) => e.type === 'rest')) return 0
+      d = addDays(d, 1)
+    }
+    return userStreak.current
+  }, [userStreak, scheduledWorkouts])
+
+  const logWorkout = useCallback((session) => {
+    const key = todayKey()
+    const entry = { id: uid(), date: key, completedAt: new Date().toISOString(), ...session }
+    setHistory((prev) => [entry, ...prev])
+
+    // Mark today's matching scheduled item as done (or add a completed marker).
+    setScheduled((prev) => {
+      const list = [...(prev[key] || [])]
+      const idx = list.findIndex((e) => e.status !== 'done' && (e.id === session.scheduledEntryId || e.workoutId === session.workoutId))
+      if (idx >= 0) list[idx] = { ...list[idx], status: 'done', historyId: entry.id }
+      else list.push({ id: uid(), type: 'workout', workoutId: session.workoutId, status: 'done', historyId: entry.id })
+      return { ...prev, [key]: list }
+    })
+
+    setStreak((prev) => {
+      if (prev.lastWorkoutDate === key) return { ...prev, current: Math.max(1, prev.current) }
+      const current = effectiveStreak > 0 ? effectiveStreak + 1 : 1
+      return { current, best: Math.max(prev.best || 0, current), lastWorkoutDate: key }
+    })
+    return entry
+  }, [setHistory, setScheduled, setStreak, effectiveStreak])
+
+  // ---------- Derived stats ----------
+  const stats = useMemo(() => {
+    const weekStart = dateKey(startOfWeek(new Date()))
+    const thisWeek = completedHistory.filter((h) => h.date >= weekStart).length
+    // Consecutive weeks (ending this week, or last week if this week is still empty) with 1+ workout.
+    const weeks = new Set(completedHistory.map((h) => dateKey(startOfWeek(parseKey(h.date)))))
+    let cursor = startOfWeek(new Date())
+    if (!weeks.has(dateKey(cursor))) cursor = addDays(cursor, -7)
+    let weekStreak = 0
+    while (weeks.has(dateKey(cursor))) {
+      weekStreak++
+      cursor = addDays(cursor, -7)
+    }
+    return { thisWeek, total: completedHistory.length, weekStreak, dayStreak: effectiveStreak, bestDayStreak: userStreak.best }
+  }, [completedHistory, effectiveStreak, userStreak.best])
+
+  const value = {
+    scheduledWorkouts, completedHistory, customWorkouts, userStreak,
+    allWorkouts, getWorkout,
+    scheduleWorkout, markRestDay, removeScheduled, applyPlan, clearFuturePlan,
+    saveCustomWorkout, deleteCustomWorkout, logWorkout, stats,
+    profile, updateProfile, exportData, importData, resetAll,
+  }
+  return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppData() {
+  const ctx = useContext(AppDataContext)
+  if (!ctx) throw new Error('useAppData must be used inside AppDataProvider')
+  return ctx
+}
