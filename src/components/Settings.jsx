@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
 import { THEMES } from '../lib/theme'
 import { useAppData } from '../hooks/AppData'
@@ -64,9 +64,16 @@ function ThemePicker() {
   )
 }
 
-export default function SettingsModal({ onClose, focus }) {
-  const themeRef = useRef(null)
-  useEffect(() => { if (focus === 'theme') themeRef.current?.scrollIntoView({ block: 'start' }) }, [focus])
+export function ThemeModal({ onClose }) {
+  return (
+    <Modal open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Palette className="h-5 w-5 text-emerald-300" aria-hidden="true" />App Theme &amp; Background</span>}>
+      <p className="mb-3 text-sm text-slate-400">Tap a theme. Every screen changes instantly, and it's saved on this device.</p>
+      <ThemePicker />
+    </Modal>
+  )
+}
+
+export default function SettingsModal({ onClose }) {
   const { profile, updateProfile, muted, setMuted, exportData, importData, personalRecords } = useAppData()
   const { toast } = useUI()
   const fileRef = useRef(null)
@@ -87,11 +94,6 @@ export default function SettingsModal({ onClose, focus }) {
   return (
     <Modal open onClose={onClose} title="Settings">
       <div className="divide-y divide-white/10">
-        <div ref={themeRef} className="scroll-mt-4 pb-4">
-          <p className="inline-flex items-center gap-2 font-semibold"><Palette className="h-4 w-4 text-emerald-300" aria-hidden="true" />App Theme &amp; Background</p>
-          <p className="mb-3 mt-0.5 text-xs text-slate-400">Changes every screen instantly. Saved on this device.</p>
-          <ThemePicker />
-        </div>
         <Row icon={Weight} title="Weight unit" sub="Used for logging and PRs">
           <Segmented
             options={[{ value: 'lb', label: 'lbs' }, { value: 'kg', label: 'kg' }]}

@@ -13,7 +13,7 @@ import Player from './components/Player'
 import { Avatar, Onboarding, ProfileModal } from './components/Profile'
 import { useAppData } from './hooks/AppData'
 import { SyncProvider } from './hooks/Sync'
-import SettingsModal from './components/Settings'
+import SettingsModal, { ThemeModal } from './components/Settings'
 import InstallBanner from './components/InstallBanner'
 import { applyTheme, readTheme } from './lib/theme'
 
@@ -174,7 +174,8 @@ function Shell() {
         <WorkoutDetail workoutId={detailId} onClose={() => setDetailId(null)} />
         <ScheduleModal state={scheduleState} onClose={() => setScheduleState(null)} />
         {profileOpen && <ProfileModal open onClose={() => setProfileOpen(false)} />}
-        {settingsOpen && <SettingsModal focus={settingsOpen === 'theme' ? 'theme' : null} onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen === true && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen === 'theme' && <ThemeModal onClose={() => setSettingsOpen(false)} />}
         {!profile.onboarded && <Onboarding />}
         {profile.onboarded && !player && <InstallBanner />}
         {player && <Player key={player.key} config={player} onExit={() => setPlayer(null)} />}
