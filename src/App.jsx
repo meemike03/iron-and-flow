@@ -14,6 +14,7 @@ import { Avatar, Onboarding, ProfileModal } from './components/Profile'
 import { useAppData } from './hooks/AppData'
 import { SyncProvider } from './hooks/Sync'
 import SettingsModal from './components/Settings'
+import InstallBanner from './components/InstallBanner'
 import { applyTheme, readTheme } from './lib/theme'
 
 const TABS = [
@@ -175,6 +176,7 @@ function Shell() {
         {profileOpen && <ProfileModal open onClose={() => setProfileOpen(false)} />}
         {settingsOpen && <SettingsModal focus={settingsOpen === 'theme' ? 'theme' : null} onClose={() => setSettingsOpen(false)} />}
         {!profile.onboarded && <Onboarding />}
+        {profile.onboarded && !player && <InstallBanner />}
         {player && <Player key={player.key} config={player} onExit={() => setPlayer(null)} />}
 
         {toastMsg && (
