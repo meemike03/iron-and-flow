@@ -1,12 +1,15 @@
 // Master exercise database.
-// category: Calisthenics | Weights | Military | Other | Warmup | Stretch
-// equipment: None | Dumbbells | Pull-up Bar | Full Gym
+// category: Calisthenics | Weights | Military | Cardio | Other | Warmup | Stretch
+// equipment: None | Dumbbells | Pull-up Bar | Full Gym | Resistance Band | Jump Rope
+// style (warmups/stretches only): regular | band | yoga
 // type: reps | timed  (defaultRepsOrSeconds is reps for "reps", seconds for "timed")
 
-const ex = (id, name, category, muscleGroup, equipment, difficulty, type, defaultSets, defaultRepsOrSeconds, defaultRestSeconds, cues) => ({
+const ex = (id, name, category, muscleGroup, equipment, difficulty, type, defaultSets, defaultRepsOrSeconds, defaultRestSeconds, cues, extra = {}) => ({
   id, name, category, muscleGroup, equipment, difficulty, type,
-  defaultSets, defaultRepsOrSeconds, defaultRestSeconds, cues,
+  defaultSets, defaultRepsOrSeconds, defaultRestSeconds, cues, ...extra,
 })
+const band = { style: 'band' }
+const yoga = { style: 'yoga' }
 
 export const EXERCISES = [
   // ---------- Calisthenics ----------
@@ -192,6 +195,98 @@ export const EXERCISES = [
     ['Hands under shoulders', 'Press chest up, hips stay down', 'Relax the glutes']),
   ex('calf-stretch', 'Wall Calf Stretch', 'Stretch', 'Calves', 'None', 'Beginner', 'timed', 1, 40, 0,
     ['Hands on a wall, one leg back', 'Back heel pressed down', 'Switch legs halfway']),
+
+  // ---------- Cardio ----------
+  ex('sprint-interval', 'Sprint Interval', 'Cardio', 'Conditioning', 'None', 'Intermediate', 'timed', 8, 20, 40,
+    ['All-out effort for the full interval', 'Drive knees and arms hard', 'Walk it off during the rest']),
+  ex('butt-kicks', 'Butt Kicks', 'Cardio', 'Hamstrings', 'None', 'Beginner', 'timed', 3, 30, 15,
+    ['Stay light on the balls of your feet', 'Heels kick toward your glutes', 'Quick, relaxed arm swing']),
+  ex('fast-feet', 'Fast Feet', 'Cardio', 'Calves', 'None', 'Beginner', 'timed', 3, 20, 20,
+    ['Athletic stance, knees bent', 'Tiny, rapid steps in place', 'Stay low and keep chest up']),
+  ex('lateral-shuffle', 'Lateral Shuffle', 'Cardio', 'Legs', 'None', 'Beginner', 'timed', 3, 30, 20,
+    ['Hips low, feet never cross', 'Shuffle 3-4 steps each way', 'Push off the outside foot']),
+  ex('jump-rope', 'Jump Rope', 'Cardio', 'Calves', 'Jump Rope', 'Beginner', 'timed', 5, 60, 30,
+    ['Small hops, about an inch off the floor', 'Turn the rope with your wrists', 'Elbows close to your sides']),
+  ex('jump-rope-alt-foot', 'Jump Rope Alternate Foot', 'Cardio', 'Conditioning', 'Jump Rope', 'Intermediate', 'timed', 4, 45, 30,
+    ['Jog through the rope one foot at a time', 'Stay on the balls of your feet', 'Keep a steady rhythm']),
+  ex('jump-rope-double-under', 'Double Unders', 'Cardio', 'Calves', 'Jump Rope', 'Advanced', 'reps', 4, 20, 45,
+    ['Jump a little higher than normal', 'Two fast wrist flicks per jump', 'Land softly, stay tall']),
+  ex('squat-thrust', 'Squat Thrust', 'Cardio', 'Full Body', 'None', 'Intermediate', 'reps', 3, 12, 30,
+    ['Squat and plant hands', 'Jump feet back to a plank', 'Jump feet in and stand tall']),
+  ex('march-in-place', 'High March', 'Cardio', 'Conditioning', 'None', 'Beginner', 'timed', 3, 60, 15,
+    ['Lift knees to hip height', 'Pump arms opposite to legs', 'No jumping, low impact']),
+  ex('step-jack', 'Step Jacks', 'Cardio', 'Conditioning', 'None', 'Beginner', 'timed', 3, 45, 15,
+    ['Step one foot out as arms go up', 'Step back in, then switch sides', 'Keep a brisk pace']),
+  ex('standing-knee-drive', 'Standing Knee Drive', 'Cardio', 'Core', 'None', 'Beginner', 'timed', 2, 40, 15,
+    ['Reach both arms overhead', 'Drive one knee up as arms pull down', 'Switch sides halfway']),
+  ex('shadow-boxing', 'Shadow Boxing', 'Cardio', 'Shoulders', 'None', 'Beginner', 'timed', 3, 60, 20,
+    ['Light bounce on your feet', 'Jab, cross, hook combos', 'Hands back to guard every punch']),
+  ex('tuck-jump', 'Tuck Jump', 'Cardio', 'Legs', 'None', 'Advanced', 'reps', 3, 10, 45,
+    ['Explode straight up', 'Pull knees toward your chest', 'Land soft and reset']),
+  ex('power-skip', 'Power Skips', 'Cardio', 'Legs', 'None', 'Intermediate', 'timed', 3, 30, 30,
+    ['Drive the knee up as you skip', 'Swing the opposite arm high', 'Go for height, not speed']),
+  ex('stair-sprint', 'Step-Up Sprint', 'Cardio', 'Legs', 'None', 'Intermediate', 'timed', 4, 30, 30,
+    ['Use a sturdy step or stair', 'Fast alternating step-ups', 'Whole foot on the step']),
+
+  // ---------- Band tension warmups ----------
+  ex('band-pull-apart-real', 'Band Pull-Apart', 'Warmup', 'Upper Back', 'Resistance Band', 'Beginner', 'reps', 1, 15, 0,
+    ['Arms straight at chest height', 'Pull the band to your chest', 'Squeeze shoulder blades together'], band),
+  ex('band-dislocate', 'Band Dislocates', 'Warmup', 'Shoulders', 'Resistance Band', 'Beginner', 'reps', 1, 10, 0,
+    ['Wide grip, arms straight', 'Lift band overhead and behind you', 'Go slow and widen grip if it pinches'], band),
+  ex('band-face-pull', 'Banded Face Pull', 'Warmup', 'Shoulders', 'Resistance Band', 'Beginner', 'reps', 1, 15, 0,
+    ['Anchor band at face height', 'Pull toward your forehead, elbows high', 'Finish with thumbs pointing back'], band),
+  ex('band-external-rotation', 'Banded External Rotation', 'Warmup', 'Shoulders', 'Resistance Band', 'Beginner', 'reps', 1, 12, 0,
+    ['Elbow pinned to your side at 90°', 'Rotate the hand outward', 'Slow return, switch arms halfway'], band),
+  ex('band-overhead-press', 'Banded Overhead Press', 'Warmup', 'Shoulders', 'Resistance Band', 'Beginner', 'reps', 1, 12, 0,
+    ['Stand on the band', 'Press straight overhead', 'Ribs down, glutes tight'], band),
+  ex('band-row', 'Banded Row', 'Warmup', 'Back', 'Resistance Band', 'Beginner', 'reps', 1, 15, 0,
+    ['Anchor band at chest height', 'Pull elbows back past your ribs', 'Pause and squeeze'], band),
+  ex('band-lateral-walk', 'Banded Lateral Walk', 'Warmup', 'Glutes', 'Resistance Band', 'Beginner', 'timed', 1, 40, 0,
+    ['Band above knees or ankles', 'Half squat, toes forward', 'Step sideways, keep tension'], band),
+  ex('band-glute-bridge', 'Banded Glute Bridge', 'Warmup', 'Glutes', 'Resistance Band', 'Beginner', 'reps', 1, 15, 0,
+    ['Band just above knees', 'Push knees out against the band', 'Squeeze glutes at the top'], band),
+  ex('band-monster-walk', 'Banded Monster Walk', 'Warmup', 'Glutes', 'Resistance Band', 'Beginner', 'timed', 1, 40, 0,
+    ['Band around ankles', 'Walk forward on a diagonal', 'Stay low, knees pushed out'], band),
+  ex('band-squat', 'Banded Squat', 'Warmup', 'Legs', 'Resistance Band', 'Beginner', 'reps', 1, 12, 0,
+    ['Band above knees', 'Sit back and down', 'Drive knees out the whole way'], band),
+  ex('band-clamshell', 'Banded Clamshell', 'Warmup', 'Hips', 'Resistance Band', 'Beginner', 'reps', 1, 15, 0,
+    ['Lie on your side, knees bent', 'Open the top knee against the band', 'Hips stay stacked, switch sides halfway'], band),
+  ex('band-good-morning', 'Banded Good Morning', 'Warmup', 'Hamstrings', 'Resistance Band', 'Beginner', 'reps', 1, 12, 0,
+    ['Band under feet and behind neck', 'Hinge at the hips, flat back', 'Squeeze glutes to stand'], band),
+
+  // ---------- Yoga ----------
+  ex('downward-dog', 'Downward Dog', 'Stretch', 'Hamstrings', 'None', 'Beginner', 'timed', 1, 45, 0,
+    ['Hands wide, push the floor away', 'Hips high, heels reach down', 'Long spine, relaxed neck'], yoga),
+  ex('upward-dog', 'Upward Dog', 'Stretch', 'Abs', 'None', 'Beginner', 'timed', 1, 30, 0,
+    ['Tops of feet on the floor', 'Straight arms, chest forward', 'Shoulders away from ears'], yoga),
+  ex('lizard-lunge', 'Lizard Lunge', 'Stretch', 'Hips', 'None', 'Intermediate', 'timed', 1, 60, 0,
+    ['Front foot outside your hand', 'Back knee down, hips sink', 'Switch sides halfway'], yoga),
+  ex('supine-twist', 'Supine Spinal Twist', 'Stretch', 'Spine', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Lie down, drop both knees to one side', 'Arms out, look the other way', 'Switch sides halfway'], yoga),
+  ex('low-lunge', 'Low Crescent Lunge', 'Stretch', 'Hips', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Back knee down, arms up', 'Tuck tailbone, hips forward', 'Switch sides halfway'], yoga),
+  ex('thread-the-needle', 'Thread the Needle', 'Stretch', 'Upper Back', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['On hands and knees', 'Slide one arm under, shoulder to floor', 'Switch sides halfway'], yoga),
+  ex('happy-baby', 'Happy Baby', 'Stretch', 'Hips', 'None', 'Beginner', 'timed', 1, 45, 0,
+    ['On your back, grab outsides of feet', 'Knees toward armpits', 'Rock gently side to side'], yoga),
+  ex('sphinx-pose', 'Sphinx Pose', 'Stretch', 'Lower Back', 'None', 'Beginner', 'timed', 1, 45, 0,
+    ['Forearms down, elbows under shoulders', 'Lift chest, relax glutes', 'Breathe into the belly'], yoga),
+  ex('standing-forward-fold', 'Standing Forward Fold', 'Stretch', 'Hamstrings', 'None', 'Beginner', 'timed', 1, 45, 0,
+    ['Soft knees, hinge at the hips', 'Let head and arms hang', 'Sway gently'], yoga),
+  ex('warrior-two', 'Warrior II', 'Stretch', 'Legs', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Front knee over ankle', 'Arms long, gaze over front hand', 'Switch sides halfway'], yoga),
+  ex('triangle-pose', 'Triangle Pose', 'Stretch', 'Hamstrings', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Straight legs, wide stance', 'Reach forward then down', 'Open chest to the side, switch halfway'], yoga),
+  ex('puppy-pose', 'Puppy Pose', 'Stretch', 'Shoulders', 'None', 'Beginner', 'timed', 1, 45, 0,
+    ['Hips over knees', 'Walk hands forward, chest melts down', 'Forehead rests on the floor'], yoga),
+  ex('yoga-cat-cow', 'Cat-Cow Flow', 'Stretch', 'Spine', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Inhale: drop belly, lift chest', 'Exhale: round the spine', 'Move with your breath'], yoga),
+  ex('yoga-pigeon', 'Sleeping Pigeon', 'Stretch', 'Glutes', 'None', 'Intermediate', 'timed', 1, 90, 0,
+    ['Front shin across the mat', 'Back leg long, hips square', 'Fold forward, switch sides halfway'], yoga),
+  ex('yoga-childs-pose', "Wide-Knee Child's Pose", 'Stretch', 'Lower Back', 'None', 'Beginner', 'timed', 1, 60, 0,
+    ['Knees wide, big toes together', 'Arms long, forehead down', 'Slow belly breaths'], yoga),
+  ex('yoga-cobra', 'Cobra Pose', 'Stretch', 'Abs', 'None', 'Beginner', 'timed', 1, 30, 0,
+    ['Hands under shoulders', 'Lift chest with your back, not arms', 'Elbows hug in'], yoga),
 ]
 
 export const EXERCISE_MAP = Object.fromEntries(EXERCISES.map((e) => [e.id, e]))

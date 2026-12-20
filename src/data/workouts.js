@@ -68,6 +68,23 @@ export const BUILT_IN_WORKOUTS = [
     'Loaded march intervals plus carries for real-world stamina.',
     [it('ruck-march', 4, 300, 60), it('farmer-carry', 3, 60), it('step-up', 3, 20), it('bear-crawl', 3, 30)]),
 
+  // ---------- Cardio ----------
+  w('card-hiit-sprint', 'HIIT Sprint Intervals', 'Cardio', 'HIIT', 'Intermediate',
+    'All-out sprints with walk-back rests, plus fast footwork drills. Big engine, short session.',
+    [it('high-knees', 2, 30, 15), it('sprint-interval', 8, 20, 40), it('lateral-shuffle', 3, 30, 20), it('fast-feet', 3, 20, 20), it('butt-kicks', 2, 30, 15)]),
+  w('card-jump-rope', 'Jump Rope & Conditioning', 'Cardio', 'Jump Rope', 'Intermediate',
+    'Rope rounds broken up with bodyweight conditioning. Bring a jump rope.',
+    [it('jump-rope', 3, 60, 30), it('squat-thrust', 3, 10, 30), it('jump-rope-alt-foot', 3, 45, 30), it('mountain-climber', 3, 30, 20), it('jump-rope', 2, 90, 45)]),
+  w('card-low-impact', 'Low-Impact Endurance', 'Cardio', 'Low Impact', 'Beginner',
+    'No jumping, easy on the joints, still gets your heart rate up. Great for beginners and active recovery.',
+    [it('march-in-place', 3, 60, 15), it('step-jack', 3, 45, 15), it('standing-knee-drive', 2, 40, 15), it('shadow-boxing', 3, 60, 20), it('step-up', 3, 20, 30), it('march-in-place', 1, 90, 0)]),
+  w('card-bw-burn', 'Bodyweight Cardio Burn', 'Cardio', 'Bodyweight', 'Intermediate',
+    'A sweaty no-equipment circuit that keeps you moving the whole time.',
+    [it('jumping-jack', 3, 45, 15), it('burpee', 3, 10, 30), it('power-skip', 3, 30, 20), it('mountain-climber', 3, 40, 20), it('shadow-boxing', 2, 60, 20), it('tuck-jump', 2, 8, 45)]),
+  w('card-engine', 'Advanced Engine Builder', 'Cardio', 'HIIT', 'Advanced',
+    'Double unders, tuck jumps and sprints with short rests. For when you want to empty the tank.',
+    [it('jump-rope', 2, 60, 20), it('jump-rope-double-under', 4, 20, 40), it('tuck-jump', 4, 10, 40), it('stair-sprint', 4, 30, 30), it('sprint-interval', 6, 20, 30)]),
+
   // ---------- Other Useful Workouts ----------
   w('oth-hiit', 'HIIT Fat Burn', 'Other', 'HIIT', 'Intermediate',
     'Short, sharp intervals to spike your heart rate and torch calories.',
@@ -99,6 +116,20 @@ export const BUILT_IN_WORKOUTS = [
     'A quick primer you can attach to the start of any workout.',
     [it('jumping-jack', 1, 45, 0), it('arm-circles', 1, 30), it('leg-swings', 1, 40), it('hip-circles', 1, 30), it('worlds-greatest-stretch', 1, 60), it('inchworm', 1, 5)], { attachable: 'warmup' }),
 
+  // ---------- Band tension warmups ----------
+  w('wu-band-upper', 'Upper Body Band Activation', 'Warmup', 'Band Tension', 'Beginner',
+    'Wake up the shoulders, rotator cuff and upper back with a light resistance band before pressing or pulling.',
+    [it('arm-circles', 1, 30), it('band-pull-apart-real', 2, 15), it('band-dislocate', 1, 10), it('band-face-pull', 1, 15), it('band-external-rotation', 1, 12), it('band-row', 1, 15)],
+    { style: 'band', focus: 'upper' }),
+  w('wu-band-lower', 'Lower Body Band Activation', 'Warmup', 'Band Tension', 'Beginner',
+    'Turn on the glutes and hips with a mini band before squats, deadlifts, runs or rucks.',
+    [it('leg-swings', 1, 40), it('band-glute-bridge', 2, 15), it('band-lateral-walk', 1, 40), it('band-monster-walk', 1, 40), it('band-clamshell', 1, 15), it('band-squat', 1, 12)],
+    { style: 'band', focus: 'lower' }),
+  w('wu-band-full', 'Full Body Band Prep', 'Warmup', 'Band Tension', 'Beginner',
+    'A head-to-toe band warmup that preps shoulders, hips and legs in one go.',
+    [it('jumping-jack', 1, 45, 0), it('band-pull-apart-real', 1, 15), it('band-dislocate', 1, 10), it('band-glute-bridge', 1, 15), it('band-lateral-walk', 1, 40), it('band-good-morning', 1, 12), it('band-overhead-press', 1, 12)],
+    { style: 'band', focus: 'full' }),
+
   // ---------- Stretches ----------
   w('st-post-full', 'Full Body Stretch', 'Stretch', 'Post-Workout', 'Beginner',
     'A head-to-toe static stretch routine for recovery days or after training.',
@@ -115,6 +146,24 @@ export const BUILT_IN_WORKOUTS = [
   w('st-5min', '5-Minute Cooldown Stretch', 'Stretch', 'Post-Workout', 'Beginner',
     'A quick cooldown you can attach to the end of any workout.',
     [it('hamstring-stretch', 1, 40), it('quad-stretch', 1, 40), it('hip-flexor-stretch', 1, 40), it('doorway-chest-stretch', 1, 40), it('childs-pose', 1, 45), it('cross-body-shoulder', 1, 30)], { attachable: 'cooldown' }),
+
+  // ---------- Yoga ----------
+  w('yoga-post', 'Post-Workout Yoga Flow', 'Stretch', 'Yoga', 'Beginner',
+    'A calm flow of classic poses to cool down and lengthen everything you just trained.',
+    [it('yoga-childs-pose', 1, 45), it('yoga-cat-cow', 1, 45), it('downward-dog', 1, 45), it('low-lunge', 1, 60), it('yoga-pigeon', 1, 60), it('yoga-cobra', 1, 30), it('supine-twist', 1, 60)],
+    { style: 'yoga', focus: 'full' }),
+  w('yoga-upper', 'Upper Body Yoga Release', 'Stretch', 'Yoga', 'Beginner',
+    'Open the chest, shoulders and upper back after pushing and pulling.',
+    [it('puppy-pose', 1, 45), it('thread-the-needle', 1, 60), it('yoga-cat-cow', 1, 45), it('upward-dog', 1, 30), it('downward-dog', 1, 45), it('yoga-childs-pose', 1, 45)],
+    { style: 'yoga', focus: 'upper' }),
+  w('yoga-morning', 'Morning Yoga Mobility', 'Stretch', 'Yoga', 'Beginner',
+    'Gentle movement to shake off stiffness. Perfect for rest days or first thing in the morning.',
+    [it('yoga-cat-cow', 1, 60), it('downward-dog', 1, 45), it('standing-forward-fold', 1, 45), it('low-lunge', 1, 60), it('warrior-two', 1, 60), it('triangle-pose', 1, 60), it('upward-dog', 1, 30)],
+    { style: 'yoga', focus: 'full' }),
+  w('yoga-hips', 'Deep Hip & Back Yoga Release', 'Stretch', 'Yoga', 'Intermediate',
+    'Long holds that melt tight hips, glutes and a cranky lower back.',
+    [it('yoga-childs-pose', 1, 60), it('lizard-lunge', 1, 90), it('yoga-pigeon', 1, 120), it('happy-baby', 1, 60), it('sphinx-pose', 1, 45), it('supine-twist', 1, 90)],
+    { style: 'yoga', focus: 'lower' }),
 ]
 
 export const WARMUP_5_ID = 'wu-5min'

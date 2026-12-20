@@ -6,9 +6,9 @@ import {
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { useCountdown, useElapsed } from '../hooks/useCountdown'
-import { COOLDOWN_5_ID, WARMUP_5_ID } from '../data/workouts'
+import { stretchFor, warmupFor } from '../lib/planner'
 import { estimateMinutes, formatClock, resolveItem, targetLabel } from '../lib/utils'
-import { Button, CategoryBadge, IconButton, Modal } from './ui'
+import { Button, CategoryBadge, IconButton, Modal, Segmented } from './ui'
 import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerformance, sessionPRs, topSet } from '../lib/pro'
 import { beep, chime, unlockAudio } from '../lib/sound'
 
@@ -35,21 +35,47 @@ function buildExercises(sections) {
 }
 
 // ---------------------------------------------------------------- Pre-start
-function PreStart({ workout, onStart, onExit }) {
-  const { getWorkout } = useAppData()
+function StylePicker({ icon: Icon, iconCls, label, options, value, onChange, routine, locked, getWorkout }) {
+  return (
+    <div className="rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 font-semibold"><Icon className={`h-4 w-4 ${iconCls}`} aria-hidden="true" />{label}</span>
+        {!locked && <Segmented size="sm" options={options} value={value} onChange={onChange} />}
+      </div>
+      <p className="mt-1.5 text-sm text-slate-400">
+        {routine ? <>{locked ? 'Attached to this workout: ' : ''}<span className="text-slate-200">{routine.title}</span> · ~{estimateMinutes(routine, getWorkout)} min</> : 'Skipped'}
+      </p>
+    </div>
+  )
+}
+
+function PreStart({ workout, config, onStart, onExit }) {
+  const { getWorkout, profile, updateProfile, updateScheduled, scheduledWorkouts } = useAppData()
   const isRecovery = ['Warmup', 'Stretch'].includes(workout.category)
-  const [attach, setAttach] = useState(!isRecovery)
+  const [warmStyle, setWarmStyle] = useState(config.warmup || profile.warmupStyle || 'regular')
+  const [stretchStyle, setStretchStyle] = useState(config.stretch || profile.stretchStyle || 'regular')
   const customWarmup = workout.warmupId ? getWorkout(workout.warmupId) : null
   const customCooldown = workout.cooldownId ? getWorkout(workout.cooldownId) : null
-  const minutes = estimateMinutes(workout, getWorkout) + (attach ? (customWarmup ? 0 : 5) + (customCooldown ? 0 : 5) : 0)
+  const warm = isRecovery ? null : customWarmup || getWorkout(warmupFor(warmStyle, workout))
+  const cool = isRecovery ? null : customCooldown || getWorkout(stretchFor(stretchStyle, workout))
+  const minutes = estimateMinutes(workout, getWorkout)
+    + (warm && !customWarmup ? estimateMinutes(warm, getWorkout) : 0)
+    + (cool && !customCooldown ? estimateMinutes(cool, getWorkout) : 0)
 
   const begin = () => {
+    if (!isRecovery) {
+      // Remember the choice for next time, and on today's planned session.
+      updateProfile({ warmupStyle: warmStyle, stretchStyle })
+      if (config.scheduledEntryId) {
+        const key = Object.keys(scheduledWorkouts).find((k) => scheduledWorkouts[k].some((e) => e.id === config.scheduledEntryId))
+        if (key) updateScheduled(key, config.scheduledEntryId, { warmup: warmStyle, stretch: stretchStyle })
+      }
+    }
     const sections = []
-    const warm = customWarmup || (attach ? getWorkout(WARMUP_5_ID) : null)
-    const cool = customCooldown || (attach ? getWorkout(COOLDOWN_5_ID) : null)
     if (warm) sections.push({ section: 'Warmup', items: warm.exercises })
     sections.push({ section: 'Main', items: workout.exercises })
     if (cool) sections.push({ section: 'Cooldown', items: cool.exercises })
+    unlockAudio()
     onStart(buildExercises(sections))
   }
 
@@ -61,28 +87,20 @@ function PreStart({ workout, onStart, onExit }) {
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-8">
         <CategoryBadge category={workout.category} />
         <h1 className="mt-3 text-3xl font-black leading-tight">{workout.title}</h1>
-        <p className="mt-2 text-slate-400">{workout.exercises.length} exercises · about {minutes} min</p>
+        <p className="mt-2 text-slate-400">{workout.exercises.length} exercises · about {minutes} min total</p>
 
         {!isRecovery && (
-          <label className="mt-8 flex cursor-pointer items-start gap-4 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
-            <input type="checkbox" className="peer sr-only" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-            <span className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-cyan-400 ${attach ? 'bg-emerald-500' : 'bg-slate-700'}`}>
-              <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${attach ? 'left-6' : 'left-1'}`} />
-            </span>
-            <span>
-              <span className="block font-semibold">Add warmup &amp; cooldown</span>
-              <span className="mt-0.5 block text-sm text-slate-400">
-                {customWarmup || customCooldown
-                  ? 'Your attached warmup/cooldown is always included. This adds the 5-minute versions to any missing slot.'
-                  : 'Attach a 5-minute dynamic warmup at the start and a 5-minute cooldown stretch at the end.'}
-              </span>
-            </span>
-          </label>
-        )}
-        {(customWarmup || customCooldown) && (
-          <div className="mt-3 flex flex-col gap-1 text-sm text-slate-300">
-            {customWarmup && <p><Flame className="mr-1 inline h-4 w-4 text-orange-300" aria-hidden="true" />Warmup: {customWarmup.title}</p>}
-            {customCooldown && <p><Snowflake className="mr-1 inline h-4 w-4 text-sky-300" aria-hidden="true" />Cooldown: {customCooldown.title}</p>}
+          <div className="mt-6 flex flex-col gap-2">
+            <StylePicker
+              icon={Flame} iconCls="text-orange-300" label="Warmup" getWorkout={getWorkout}
+              options={[{ value: 'regular', label: 'Regular' }, { value: 'band', label: 'Band' }, { value: 'none', label: 'Off' }]}
+              value={warmStyle} onChange={setWarmStyle} routine={warm} locked={!!customWarmup}
+            />
+            <StylePicker
+              icon={Snowflake} iconCls="text-sky-300" label="Stretch" getWorkout={getWorkout}
+              options={[{ value: 'regular', label: 'Regular' }, { value: 'yoga', label: 'Yoga' }, { value: 'none', label: 'Off' }]}
+              value={stretchStyle} onChange={setStretchStyle} routine={cool} locked={!!customCooldown}
+            />
           </div>
         )}
 
@@ -576,7 +594,7 @@ export default function Player({ config, onExit }) {
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-slate-950" role="dialog" aria-modal="true" aria-label={`${workout.title} player`}>
       {stage === 'prestart' && (
-        <PreStart workout={workout} onExit={onExit} onStart={(list) => { setExercises(list); setStartedAt(Date.now()); setStage('active') }} />
+        <PreStart workout={workout} config={config} onExit={onExit} onStart={(list) => { setExercises(list); setStartedAt(Date.now()); setStage('active') }} />
       )}
       {stage === 'active' && (
         <Session

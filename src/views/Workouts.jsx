@@ -11,10 +11,11 @@ const CATEGORIES = [
   { value: 'Calisthenics', label: 'Calisthenics' },
   { value: 'Weights', label: 'Weights' },
   { value: 'Military', label: 'Military' },
+  { value: 'Cardio', label: 'Cardio' },
   { value: 'Other', label: 'Other' },
 ]
 const DIFFICULTIES = ['All', 'Beginner', 'Intermediate', 'Advanced']
-const EQUIPMENT = ['All', 'None', 'Dumbbells', 'Pull-up Bar', 'Full Gym']
+const EQUIPMENT = ['All', 'None', 'Dumbbells', 'Pull-up Bar', 'Full Gym', 'Jump Rope', 'Resistance Band']
 const DURATIONS = [
   { value: 'All', label: 'All' },
   { value: 'under20', label: 'Under 20 min' },

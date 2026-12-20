@@ -23,7 +23,7 @@ const FAMILY = {
   Core: 'core', Abs: 'core',
   Conditioning: 'cardio', 'Full Body': 'cardio',
 }
-const EQUIP_RANK = { None: 0, Dumbbells: 1, 'Pull-up Bar': 1, 'Full Gym': 2 }
+const EQUIP_RANK = { None: 0, 'Resistance Band': 0, 'Jump Rope': 0, Dumbbells: 1, 'Pull-up Bar': 1, 'Full Gym': 2 }
 const DIFF_RANK = { Beginner: 0, Intermediate: 1, Advanced: 2 }
 
 /** 2–3 alternatives for the same primary muscle group (falls back to the same movement family). */

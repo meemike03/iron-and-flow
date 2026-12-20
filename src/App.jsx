@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck, Settings } from 'lucide-react'
+import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck, Settings, Palette } from 'lucide-react'
 import { AppDataProvider } from './hooks/AppData'
 import { UIContext } from './hooks/ui'
 import Dashboard from './views/Dashboard'
@@ -14,6 +14,7 @@ import { Avatar, Onboarding, ProfileModal } from './components/Profile'
 import { useAppData } from './hooks/AppData'
 import { SyncProvider } from './hooks/Sync'
 import SettingsModal from './components/Settings'
+import { applyTheme, readTheme } from './lib/theme'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -60,11 +61,8 @@ function Shell() {
   }, [])
   useEffect(() => () => clearTimeout(toastTimer.current), [])
 
-  useEffect(() => {
-    const light = profile.theme === 'light'
-    document.documentElement.classList.toggle('light', light)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f1f5f9' : '#020617')
-  }, [profile.theme])
+  const [theme, setThemeState] = useState(readTheme)
+  useEffect(() => { applyTheme(theme) }, [theme])
 
   const goTo = useCallback((id, params = {}) => {
     setTab(id)
@@ -75,7 +73,7 @@ function Shell() {
 
   const startWorkout = useCallback((workoutId, opts = {}) => {
     setDetailId(null)
-    setPlayer({ workoutId, scheduledEntryId: opts.scheduledEntryId || null, key: Date.now() })
+    setPlayer({ workoutId, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, key: Date.now() })
   }, [])
 
   const ui = {
@@ -84,14 +82,20 @@ function Shell() {
     openSchedule: (workoutId, date) => setScheduleState({ workoutId, date }),
     openProfile: () => setProfileOpen(true),
     openSettings: () => setSettingsOpen(true),
+    theme, setTheme: setThemeState,
   }
 
   return (
     <UIContext.Provider value={ui}>
-      <div className="min-h-dvh bg-slate-950 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.08),transparent_55%)]">
+      <div className="app-glow min-h-dvh bg-slate-950">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-slate-950/90 px-4 py-6 backdrop-blur md:flex">
-          <div className="flex items-center justify-between gap-2 px-2"><Logo /></div>
+          <div className="flex items-center justify-between gap-2 px-2">
+            <Logo />
+            <button type="button" onClick={() => setSettingsOpen('theme')} aria-label="App theme" title="App theme" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-white/10 hover:text-white">
+              <Palette className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
           <nav className="mt-8 flex flex-col gap-1" aria-label="Main">
             {TABS.map(({ id, label, icon: Icon }) => {
               const active = tab === id
@@ -124,7 +128,10 @@ function Shell() {
         {/* Mobile header */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/10 bg-slate-950/85 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
           <Logo />
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
+            <button type="button" onClick={() => setSettingsOpen('theme')} aria-label="App theme" title="App theme" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white">
+              <Palette className="h-5 w-5" aria-hidden="true" />
+            </button>
             <button type="button" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 hover:text-white">
               <Settings className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -166,7 +173,7 @@ function Shell() {
         <WorkoutDetail workoutId={detailId} onClose={() => setDetailId(null)} />
         <ScheduleModal state={scheduleState} onClose={() => setScheduleState(null)} />
         {profileOpen && <ProfileModal open onClose={() => setProfileOpen(false)} />}
-        {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+        {settingsOpen && <SettingsModal focus={settingsOpen === 'theme' ? 'theme' : null} onClose={() => setSettingsOpen(false)} />}
         {!profile.onboarded && <Onboarding />}
         {player && <Player key={player.key} config={player} onExit={() => setPlayer(null)} />}
 

@@ -4,6 +4,7 @@ export const CATEGORY_META = {
   Calisthenics: { label: 'Calisthenics', badge: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30', dot: 'bg-emerald-400' },
   Weights: { label: 'Weights', badge: 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30', dot: 'bg-cyan-400' },
   Military: { label: 'Military', badge: 'bg-amber-500/15 text-amber-300 ring-amber-500/30', dot: 'bg-amber-400' },
+  Cardio: { label: 'Cardio', badge: 'bg-rose-500/15 text-rose-300 ring-rose-500/30', dot: 'bg-rose-400' },
   Other: { label: 'Other', badge: 'bg-violet-500/15 text-violet-300 ring-violet-500/30', dot: 'bg-violet-400' },
   Warmup: { label: 'Warmup', badge: 'bg-orange-500/15 text-orange-300 ring-orange-500/30', dot: 'bg-orange-400' },
   Stretch: { label: 'Stretch', badge: 'bg-sky-500/15 text-sky-300 ring-sky-500/30', dot: 'bg-sky-400' },
@@ -15,7 +16,7 @@ export const DIFFICULTY_META = {
   Advanced: 'text-rose-300',
 }
 
-export const EQUIPMENT_RANK = { None: 0, Dumbbells: 1, 'Pull-up Bar': 1, 'Full Gym': 2 }
+export const EQUIPMENT_RANK = { None: 0, 'Resistance Band': 0, 'Jump Rope': 0, Dumbbells: 1, 'Pull-up Bar': 1, 'Full Gym': 2 }
 
 export const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -110,4 +111,18 @@ export function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]]
   }
   return a
+}
+
+// ---------- Body focus (for matching warmups/stretches) ----------
+const UPPER = new Set(['Chest', 'Back', 'Upper Back', 'Shoulders', 'Biceps', 'Triceps', 'Grip'])
+const LOWER = new Set(['Legs', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Posterior Chain', 'Hips', 'Adductors', 'Ankles'])
+/** 'upper' | 'lower' | 'full', from an explicit tag or the muscles its exercises hit. */
+export function workoutFocus(workout) {
+  if (!workout) return 'full'
+  if (workout.focus) return workout.focus
+  const groups = (workout.exercises || []).map((i) => resolveItem(i).muscleGroup)
+  if (!groups.length) return 'full'
+  const up = groups.filter((g) => UPPER.has(g)).length / groups.length
+  const low = groups.filter((g) => LOWER.has(g)).length / groups.length
+  return up >= 0.6 ? 'upper' : low >= 0.6 ? 'lower' : 'full'
 }

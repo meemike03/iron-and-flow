@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   BedDouble, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Eraser,
-  Play, Trash2, WandSparkles, Eye,
+  Play, Trash2, WandSparkles, Eye, Check,
 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
-import { GOALS, generatePlan } from '../lib/planner'
+import { STRETCH_STYLES, WARMUP_STYLES, WORKOUT_TYPES, generatePlan, typesForGoal } from '../lib/planner'
 import { addDays, dateKey, formatClock, prettyDate, startOfWeek, todayKey } from '../lib/utils'
 import { Button, CategoryBadge, IconButton, Modal, Segmented, Select } from '../components/ui'
 
@@ -40,7 +40,7 @@ function Indicators({ info, size = 'sm' }) {
 
 // ---------------------------------------------------------------- Day detail
 function DayPanel({ dayKey, onClose }) {
-  const { allWorkouts, getWorkout, scheduleWorkout, markRestDay, removeScheduled } = useAppData()
+  const { allWorkouts, getWorkout, scheduleWorkout, markRestDay, removeScheduled, profile } = useAppData()
   const { startWorkout, openDetail } = useUI()
   const info = useDayInfo()(dayKey)
   const today = todayKey()
@@ -160,7 +160,7 @@ function DayPanel({ dayKey, onClose }) {
           </label>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button size="sm" variant="cyan" icon={CalendarPlus} disabled={!pick} onClick={() => { scheduleWorkout(dayKey, pick); setPick('') }}>Schedule</Button>
-            <Button size="sm" variant="secondary" icon={BedDouble} disabled={!!info.rest} onClick={() => markRestDay(dayKey, 'st-post-full')}>Rest / Stretch</Button>
+            <Button size="sm" variant="secondary" icon={BedDouble} disabled={!!info.rest} onClick={() => markRestDay(dayKey, profile.stretchStyle === 'yoga' ? 'yoga-morning' : 'st-post-full')}>Rest / Stretch</Button>
           </div>
         </section>
       )}
@@ -170,15 +170,22 @@ function DayPanel({ dayKey, onClose }) {
 
 // ---------------------------------------------------------------- Auto-plan
 function AutoPlanModal({ onClose }) {
-  const { applyPlan, getWorkout, profile } = useAppData()
+  const { applyPlan, getWorkout, profile, updateProfile } = useAppData()
   const { toast } = useUI()
-  const [goal, setGoal] = useState(profile.goal)
+  const [types, setTypes] = useState(() => profile.planTypes?.length ? profile.planTypes : typesForGoal(profile.goal))
   const [days, setDays] = useState(profile.daysPerWeek)
   const [level, setLevel] = useState(profile.level)
-  const preview = useMemo(() => generatePlan({ goal, daysPerWeek: days, level }), [goal, days, level])
+  const [warmup, setWarmup] = useState(profile.warmupStyle || 'regular')
+  const [stretch, setStretch] = useState(profile.stretchStyle || 'regular')
+  const ordered = WORKOUT_TYPES.map((t) => t.value).filter((v) => types.includes(v))
+  const preview = useMemo(() => (ordered.length ? generatePlan({ types: ordered, daysPerWeek: days, level, warmup, stretch }) : {}), [ordered.join(), days, level, warmup, stretch]) // eslint-disable-line react-hooks/exhaustive-deps
   const firstWeek = Object.entries(preview).slice(0, 7)
+  const toggle = (v) => setTypes((ts) => (ts.includes(v) ? ts.filter((x) => x !== v) : [...ts, v]))
+  const styleTitle = (list, v) => list.find((o) => o.value === v)?.label
 
   const generate = () => {
+    if (!ordered.length) return
+    updateProfile({ planTypes: ordered, warmupStyle: warmup, stretchStyle: stretch, daysPerWeek: days, level })
     applyPlan(preview)
     toast('4-week plan added to your calendar')
     onClose()
@@ -189,11 +196,36 @@ function AutoPlanModal({ onClose }) {
       open
       onClose={onClose}
       title={<span className="inline-flex items-center gap-2"><WandSparkles className="h-5 w-5 text-emerald-300" aria-hidden="true" />Auto-Plan Generator</span>}
-      footer={<Button className="w-full" icon={WandSparkles} onClick={generate}>Generate 4-Week Plan</Button>}
+      footer={<Button className="w-full" icon={WandSparkles} onClick={generate} disabled={!ordered.length}>{ordered.length ? 'Generate 4-Week Plan' : 'Pick at least 1 workout type'}</Button>}
     >
       <p className="text-sm text-slate-400">Fills the next 28 days with a rotation of workouts plus recovery days. Anything not yet completed in that range is replaced.</p>
       <div className="mt-5 flex flex-col gap-4">
-        <Select label="Goal" value={goal} onChange={setGoal} options={GOALS.map((g) => ({ value: g, label: g === 'Military Prep' ? 'Military Prep' : g }))} />
+        <div>
+          <p className="mb-1.5 text-xs font-medium text-slate-400">Workout types <span className="text-slate-500">· pick 1 or more, they rotate evenly</span></p>
+          <div className="grid grid-cols-2 gap-2">
+            {WORKOUT_TYPES.map((t) => {
+              const on = types.includes(t.value)
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(t.value)}
+                  className={`flex items-start gap-2 rounded-xl p-3 text-left ring-1 ring-inset transition ${on ? 'bg-emerald-500/15 ring-emerald-400/60' : 'bg-slate-800/60 ring-white/10 hover:bg-slate-800'}`}
+                >
+                  <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ${on ? 'bg-emerald-500 text-slate-950 ring-emerald-500' : 'ring-white/20'}`}>
+                    {on && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold leading-tight">{t.label}</span>
+                    <span className="block text-[11px] leading-snug text-slate-400">{t.sub}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          {!ordered.length && <p className="mt-1.5 text-xs text-rose-300">Select at least one type to generate a plan.</p>}
+        </div>
         <div>
           <p className="mb-1 text-xs font-medium text-slate-400">Days per week</p>
           <Segmented className="w-full" options={[3, 4, 5, 6].map((n) => ({ value: n, label: `${n}` }))} value={days} onChange={setDays} />
@@ -202,8 +234,21 @@ function AutoPlanModal({ onClose }) {
           <p className="mb-1 text-xs font-medium text-slate-400">Experience level</p>
           <Segmented className="w-full" options={['Beginner', 'Intermediate', 'Advanced']} value={level} onChange={setLevel} />
         </div>
+        <div>
+          <p className="mb-1 text-xs font-medium text-slate-400">Warmup before every session</p>
+          <Segmented className="w-full" options={[{ value: 'regular', label: 'Regular' }, { value: 'band', label: 'Band Tension' }, { value: 'none', label: 'None' }]} value={warmup} onChange={setWarmup} />
+        </div>
+        <div>
+          <p className="mb-1 text-xs font-medium text-slate-400">Stretch after every session &amp; on rest days</p>
+          <Segmented className="w-full" options={[{ value: 'regular', label: 'Regular' }, { value: 'yoga', label: 'Yoga' }, { value: 'none', label: 'None' }]} value={stretch} onChange={setStretch} />
+        </div>
       </div>
       <h4 className="mb-2 mt-6 text-xs font-bold uppercase tracking-wide text-slate-400">First week preview</h4>
+      {ordered.length > 0 && (
+        <p className="mb-2 text-xs text-slate-400">
+          Each session: {warmup === 'none' ? 'no warmup' : `${styleTitle(WARMUP_STYLES, warmup)} warmup`} → workout → {stretch === 'none' ? 'no stretch' : `${styleTitle(STRETCH_STYLES, stretch)} stretch`}
+        </p>
+      )}
       <ul className="flex flex-col gap-1.5">
         {firstWeek.map(([key, [entry]]) => {
           const w = getWorkout(entry.workoutId)
@@ -212,7 +257,8 @@ function AutoPlanModal({ onClose }) {
             <li key={key} className="flex items-center gap-3 text-sm">
               <span className="w-20 shrink-0 text-slate-400">{prettyDate(key, { weekday: 'short', day: 'numeric' })}</span>
               <span className={`h-2 w-2 shrink-0 rounded-full ${rest ? 'bg-amber-400' : 'bg-cyan-400'}`} />
-              <span className={`truncate ${rest ? 'text-amber-200' : ''}`}>{rest ? `Rest · ${w?.title}` : w?.title}</span>
+              <span className={`min-w-0 flex-1 truncate ${rest ? 'text-amber-200' : ''}`}>{rest ? `Rest${w ? ` · ${w.title}` : ''}` : w?.title}</span>
+              {!rest && <CategoryBadge category={w?.category} />}
             </li>
           )
         })}

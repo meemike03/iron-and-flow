@@ -11,9 +11,10 @@ const CATS = [
   { value: 'Calisthenics', label: 'Calisthenics' },
   { value: 'Weights', label: 'Weight Training' },
   { value: 'Military', label: 'Military & Tactical' },
+  { value: 'Cardio', label: 'Cardio' },
   { value: 'Other', label: 'Other' },
 ]
-const PICKER_CATS = ['All', 'Calisthenics', 'Weights', 'Military', 'Other', 'Warmup', 'Stretch']
+const PICKER_CATS = ['All', 'Calisthenics', 'Weights', 'Military', 'Cardio', 'Other', 'Warmup', 'Stretch']
 
 const blank = () => ({ id: null, title: '', category: 'Calisthenics', difficulty: 'Beginner', description: '', exercises: [], warmupId: '', cooldownId: '' })
 

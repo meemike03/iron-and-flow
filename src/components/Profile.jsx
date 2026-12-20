@@ -89,13 +89,13 @@ export function Onboarding() {
   const finish = (skip = false) => {
     updateProfile({ ...(skip ? {} : draft), onboarded: true })
     if (!skip && makePlan) {
-      applyPlan(generatePlan({ goal: draft.goal, daysPerWeek: draft.daysPerWeek, level: draft.level }))
+      applyPlan(generatePlan({ goal: draft.goal, daysPerWeek: draft.daysPerWeek, level: draft.level, warmup: draft.warmupStyle || 'regular', stretch: draft.stretchStyle || 'regular' }))
       toast('Your 4-week plan is on the calendar')
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.18),transparent_60%)]" role="dialog" aria-modal="true" aria-label="Set up your profile">
+    <div className="fixed inset-0 z-[80] overflow-y-auto app-glow bg-slate-950" role="dialog" aria-modal="true" aria-label="Set up your profile">
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-5 pb-8 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950">
           <Dumbbell className="h-7 w-7" aria-hidden="true" />

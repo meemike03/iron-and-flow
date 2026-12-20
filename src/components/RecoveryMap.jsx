@@ -5,10 +5,11 @@ import { recoveryState, REGIONS } from '../lib/pro'
 import { Card, SectionTitle } from './ui'
 
 const STATUS = {
-  fatigued: { label: 'Fatigued', sub: 'under 24 h', fill: 'fill-rose-500', dot: 'bg-rose-500' },
-  recovering: { label: 'Recovering', sub: '24–48 h', fill: 'fill-yellow-400', dot: 'bg-yellow-400' },
-  ready: { label: 'Ready', sub: '48–72 h', fill: 'fill-emerald-500', dot: 'bg-emerald-500' },
-  fresh: { label: 'Fresh', sub: 'rested 72 h+', fill: 'fill-emerald-500/30', dot: 'bg-emerald-500/30' },
+  // Fixed colors (not the theme accent) so red/yellow/green always mean the same thing.
+  fatigued: { label: 'Fatigued', sub: 'under 24 h', color: '#f43f5e' },
+  recovering: { label: 'Recovering', sub: '24–48 h', color: '#facc15' },
+  ready: { label: 'Ready', sub: '48–72 h', color: '#10b981' },
+  fresh: { label: 'Fresh', sub: 'rested 72 h+', color: 'rgba(16, 185, 129, 0.35)' },
 }
 
 // Simple front/back figures. Each shape belongs to a muscle region (or null for neutral parts).
@@ -57,7 +58,7 @@ function Figure({ shapes, state, label }) {
         {shapes.map(([region, Tag, props], i) => {
           const st = region ? STATUS[state[region].status] : null
           return (
-            <Tag key={i} {...props} className={`${st ? st.fill : 'fill-slate-800'} stroke-slate-950 transition-colors`} strokeWidth="1">
+            <Tag key={i} {...props} style={st ? { fill: st.color } : undefined} className={`${st ? '' : 'fill-slate-800'} stroke-slate-950 transition-colors`} strokeWidth="1">
               {region && <title>{`${region}: ${STATUS[state[region].status].label}`}</title>}
             </Tag>
           )
@@ -88,7 +89,7 @@ export default function RecoveryMap() {
               <ul className="flex flex-col gap-2 text-sm">
                 {groups.map(([k, list]) => (
                   <li key={k} className="flex items-start gap-2">
-                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${STATUS[k].dot}`} />
+                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: STATUS[k].color }} />
                     <span><span className="font-bold">{STATUS[k].label}:</span> <span className="text-slate-300">{list.join(', ')}</span></span>
                   </li>
                 ))}
@@ -102,7 +103,7 @@ export default function RecoveryMap() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-slate-400">
               {Object.values(STATUS).map((s) => (
                 <span key={s.label} className="inline-flex items-center gap-1.5">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${s.dot}`} />{s.label} <span className="text-slate-500">{s.sub}</span>
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: s.color }} />{s.label} <span className="text-slate-500">{s.sub}</span>
                 </span>
               ))}
             </div>

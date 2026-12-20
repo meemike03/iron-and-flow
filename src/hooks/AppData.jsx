@@ -11,7 +11,7 @@ const isStreak = (v) => isPlainObject(v) && typeof v.current === 'number' && typ
 const isSchedule = (v) => isPlainObject(v) && Object.values(v).every(isArray)
 const isWorkoutList = (v) => isArray(v) && v.every((w) => isPlainObject(w) && w.id && isArray(w.exercises))
 const isHistory = (v) => isArray(v) && v.every((h) => isPlainObject(h) && h.date)
-export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', theme: 'dark', onboarded: false }
+export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', theme: 'dark', warmupStyle: 'regular', stretchStyle: 'regular', planTypes: null, onboarded: false }
 const isProfile = (v) => isPlainObject(v) && typeof v.name === 'string'
 
 export function AppDataProvider({ children }) {
@@ -96,6 +96,13 @@ export function AppDataProvider({ children }) {
     setScheduled((prev) => {
       const done = (prev[key] || []).filter((e) => e.status === 'done')
       return { ...prev, [key]: [...done, { id: uid(), type: 'rest', workoutId: stretchId, status: 'planned' }] }
+    })
+  }, [setScheduled])
+
+  const updateScheduled = useCallback((key, entryId, patch) => {
+    setScheduled((prev) => {
+      if (!prev[key]) return prev
+      return { ...prev, [key]: prev[key].map((e) => (e.id === entryId ? { ...e, ...patch } : e)) }
     })
   }, [setScheduled])
 
@@ -213,7 +220,7 @@ export function AppDataProvider({ children }) {
   const value = {
     scheduledWorkouts, completedHistory, customWorkouts, userStreak,
     allWorkouts, getWorkout,
-    scheduleWorkout, markRestDay, removeScheduled, applyPlan, clearFuturePlan,
+    scheduleWorkout, markRestDay, removeScheduled, updateScheduled, applyPlan, clearFuturePlan,
     saveCustomWorkout, deleteCustomWorkout, logWorkout, stats,
     personalRecords, muted, setMuted,
     profile, updateProfile, exportData, importData, resetAll, snapshot, applySnapshot,

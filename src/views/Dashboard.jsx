@@ -6,7 +6,7 @@ import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { FULL_STRETCH_ID, QUICK_WARMUP_ID } from '../data/workouts'
 import { addDays, dateKey, estimateMinutes, formatClock, prettyDate, todayKey } from '../lib/utils'
-import { Button, CategoryBadge, Card, SectionTitle } from '../components/ui'
+import { Button, CategoryBadge, Card, SectionTitle, Segmented } from '../components/ui'
 import RecoveryMap from '../components/RecoveryMap'
 
 function greeting() {
@@ -15,7 +15,7 @@ function greeting() {
 }
 
 function Hero() {
-  const { scheduledWorkouts, completedHistory, getWorkout } = useAppData()
+  const { scheduledWorkouts, completedHistory, getWorkout, profile, updateScheduled } = useAppData()
   const { startWorkout, goTo, openDetail } = useUI()
   const key = todayKey()
   const entries = scheduledWorkouts[key] || []
@@ -28,6 +28,9 @@ function Hero() {
   if (planned.length) {
     const entry = planned[0]
     const w = getWorkout(entry.workoutId)
+    const warmup = entry.warmup || profile.warmupStyle || 'regular'
+    const stretch = entry.stretch || profile.stretchStyle || 'regular'
+    const recovery = ['Warmup', 'Stretch'].includes(w.category)
     return (
       <div className={`${shell} bg-gradient-to-br from-emerald-500/25 via-slate-900 to-cyan-500/15 ring-emerald-500/30`}>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">Today's workout</p>
@@ -38,16 +41,28 @@ function Hero() {
           <span className="inline-flex items-center gap-1"><ListChecks className="h-4 w-4" aria-hidden="true" />{w.exercises.length} exercises</span>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id })}>Start Workout</Button>
+          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id, warmup, stretch })}>Start Workout</Button>
           <Button size="lg" variant="ghost" onClick={() => openDetail(w.id)}>Details</Button>
         </div>
+        {!recovery && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-4">
+            <div className="flex items-center gap-2">
+              <Flame className="h-4 w-4 text-orange-300" aria-hidden="true" /><span className="w-12 text-xs font-semibold text-slate-300">Warmup</span>
+              <Segmented size="sm" className="flex-1" options={[{ value: 'regular', label: 'Regular' }, { value: 'band', label: 'Band' }, { value: 'none', label: 'Off' }]} value={warmup} onChange={(v) => updateScheduled(key, entry.id, { warmup: v })} />
+            </div>
+            <div className="flex items-center gap-2">
+              <Snowflake className="h-4 w-4 text-sky-300" aria-hidden="true" /><span className="w-12 text-xs font-semibold text-slate-300">Stretch</span>
+              <Segmented size="sm" className="flex-1" options={[{ value: 'regular', label: 'Regular' }, { value: 'yoga', label: 'Yoga' }, { value: 'none', label: 'Off' }]} value={stretch} onChange={(v) => updateScheduled(key, entry.id, { stretch: v })} />
+            </div>
+          </div>
+        )}
         {planned.length > 1 && <p className="mt-3 text-xs text-slate-400">+{planned.length - 1} more scheduled today. See the calendar.</p>}
       </div>
     )
   }
 
   if (rest) {
-    const w = rest.workoutId ? getWorkout(rest.workoutId) : getWorkout(FULL_STRETCH_ID)
+    const w = (rest.workoutId && getWorkout(rest.workoutId)) || getWorkout(profile.stretchStyle === 'yoga' ? 'yoga-morning' : FULL_STRETCH_ID)
     return (
       <div className={`${shell} bg-gradient-to-br from-amber-500/20 via-slate-900 to-slate-900 ring-amber-500/30`}>
         <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-amber-300"><BedDouble className="h-4 w-4" aria-hidden="true" />Rest &amp; recovery day</p>

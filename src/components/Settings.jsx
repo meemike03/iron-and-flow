@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
-import { Download, Moon, Sun, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
+import { THEMES } from '../lib/theme'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { Button, Modal, Segmented } from './ui'
@@ -30,7 +31,42 @@ export function downloadBackupFile(json) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-export default function SettingsModal({ onClose }) {
+function ThemePicker() {
+  const { theme, setTheme } = useUI()
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      {THEMES.map((t) => {
+        const active = t.id === theme
+        return (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTheme(t.id)}
+            aria-pressed={active}
+            aria-label={`${t.name} theme`}
+            className={`relative overflow-hidden rounded-2xl p-1.5 text-left ring-2 transition ${active ? 'ring-emerald-400' : 'ring-transparent hover:ring-white/20'}`}
+          >
+            <span className="block rounded-xl p-2.5" style={{ background: t.bg, boxShadow: 'inset 0 0 0 1px rgba(128,128,128,0.25)' }}>
+              <span className="block rounded-lg p-2" style={{ background: t.card }}>
+                <span className="block h-1.5 w-3/4 rounded-full" style={{ background: t.text, opacity: 0.85 }} />
+                <span className="mt-1.5 block h-1.5 w-1/2 rounded-full" style={{ background: t.text, opacity: 0.35 }} />
+                <span className="mt-2 block h-3.5 w-12 rounded-md" style={{ background: t.accent }} />
+              </span>
+            </span>
+            <span className="mt-1.5 flex items-center justify-between gap-1 px-1 pb-0.5">
+              <span className="truncate text-xs font-bold">{t.name}</span>
+              {active && <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500"><Check className="h-3 w-3" aria-hidden="true" /></span>}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export default function SettingsModal({ onClose, focus }) {
+  const themeRef = useRef(null)
+  useEffect(() => { if (focus === 'theme') themeRef.current?.scrollIntoView({ block: 'start' }) }, [focus])
   const { profile, updateProfile, muted, setMuted, exportData, importData, personalRecords } = useAppData()
   const { toast } = useUI()
   const fileRef = useRef(null)
@@ -51,18 +87,30 @@ export default function SettingsModal({ onClose }) {
   return (
     <Modal open onClose={onClose} title="Settings">
       <div className="divide-y divide-white/10">
-        <Row icon={profile.theme === 'light' ? Sun : Moon} title="Appearance" sub="Dark or light mode">
-          <Segmented
-            options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]}
-            value={profile.theme === 'light' ? 'light' : 'dark'}
-            onChange={(v) => updateProfile({ theme: v })}
-          />
-        </Row>
+        <div ref={themeRef} className="scroll-mt-4 pb-4">
+          <p className="inline-flex items-center gap-2 font-semibold"><Palette className="h-4 w-4 text-emerald-300" aria-hidden="true" />App Theme &amp; Background</p>
+          <p className="mb-3 mt-0.5 text-xs text-slate-400">Changes every screen instantly. Saved on this device.</p>
+          <ThemePicker />
+        </div>
         <Row icon={Weight} title="Weight unit" sub="Used for logging and PRs">
           <Segmented
             options={[{ value: 'lb', label: 'lbs' }, { value: 'kg', label: 'kg' }]}
             value={profile.unit}
             onChange={(v) => updateProfile({ unit: v })}
+          />
+        </Row>
+        <Row icon={Flame} title="Warmup style" sub="Added before each workout">
+          <Segmented
+            options={[{ value: 'regular', label: 'Regular' }, { value: 'band', label: 'Band' }, { value: 'none', label: 'None' }]}
+            value={profile.warmupStyle || 'regular'}
+            onChange={(v) => updateProfile({ warmupStyle: v })}
+          />
+        </Row>
+        <Row icon={Snowflake} title="Stretch style" sub="Added after each workout">
+          <Segmented
+            options={[{ value: 'regular', label: 'Regular' }, { value: 'yoga', label: 'Yoga' }, { value: 'none', label: 'None' }]}
+            value={profile.stretchStyle || 'regular'}
+            onChange={(v) => updateProfile({ stretchStyle: v })}
           />
         </Row>
         <Row icon={muted ? VolumeX : Volume2} title="Timer beeps" sub="3-2-1 countdown and finish chime">
