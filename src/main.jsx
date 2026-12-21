@@ -19,6 +19,9 @@ function SheetDone({ ok }) {
   )
 }
 
+// iOS ignores user-scalable=no in Safari; block pinch-zoom gestures directly so the app never zooms.
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false })
+
 const root = createRoot(document.getElementById('root'))
 
 if (handoff && !standalone) {
