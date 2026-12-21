@@ -5,7 +5,21 @@ import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { Button, Modal, Segmented } from './ui'
 
-function Row({ icon: Icon, title, sub, children }) {
+function Row({ icon: Icon, title, sub, children, stacked = false }) {
+  if (stacked) {
+    return (
+      <div className="py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-cyan-300"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="min-w-0">
+            <span className="block font-semibold">{title}</span>
+            {sub && <span className="block text-xs text-slate-400">{sub}</span>}
+          </span>
+        </div>
+        <div className="mt-3">{children}</div>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-4">
       <div className="flex min-w-0 items-center gap-3">
@@ -15,7 +29,7 @@ function Row({ icon: Icon, title, sub, children }) {
           {sub && <span className="block text-xs text-slate-400">{sub}</span>}
         </span>
       </div>
-      {children}
+      <div className="ml-auto">{children}</div>
     </div>
   )
 }
@@ -101,15 +115,17 @@ export default function SettingsModal({ onClose }) {
             onChange={(v) => updateProfile({ unit: v })}
           />
         </Row>
-        <Row icon={Flame} title="Warmup style" sub="Added before each workout">
+        <Row stacked icon={Flame} title="Warmup style" sub="Added before each workout">
           <Segmented
+            className="w-full"
             options={[{ value: 'regular', label: 'Regular' }, { value: 'band', label: 'Band' }, { value: 'none', label: 'None' }]}
             value={profile.warmupStyle || 'regular'}
             onChange={(v) => updateProfile({ warmupStyle: v })}
           />
         </Row>
-        <Row icon={Snowflake} title="Stretch style" sub="Added after each workout">
+        <Row stacked icon={Snowflake} title="Stretch style" sub="Added after each workout">
           <Segmented
+            className="w-full"
             options={[{ value: 'regular', label: 'Regular' }, { value: 'yoga', label: 'Yoga' }, { value: 'none', label: 'None' }]}
             value={profile.stretchStyle || 'regular'}
             onChange={(v) => updateProfile({ stretchStyle: v })}

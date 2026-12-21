@@ -38,10 +38,8 @@ function buildExercises(sections) {
 function StylePicker({ icon: Icon, iconCls, label, options, value, onChange, routine, locked, getWorkout }) {
   return (
     <div className="rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
-      <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 font-semibold"><Icon className={`h-4 w-4 ${iconCls}`} aria-hidden="true" />{label}</span>
-        {!locked && <Segmented size="sm" options={options} value={value} onChange={onChange} />}
-      </div>
+      <span className="inline-flex items-center gap-2 font-semibold"><Icon className={`h-4 w-4 ${iconCls}`} aria-hidden="true" />{label}</span>
+      {!locked && <Segmented className="mt-3 w-full" options={options} value={value} onChange={onChange} />}
       <p className="mt-1.5 text-sm text-slate-400">
         {routine ? <>{locked ? 'Attached to this workout: ' : ''}<span className="text-slate-200">{routine.title}</span> · ~{estimateMinutes(routine, getWorkout)} min</> : 'Skipped'}
       </p>

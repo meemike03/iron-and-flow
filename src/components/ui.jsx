@@ -104,7 +104,7 @@ export function Segmented({ options, value, onChange, className = '', size = 'md
             role="tab"
             aria-selected={active}
             onClick={() => onChange(val)}
-            className={`flex-1 whitespace-nowrap rounded-lg font-semibold transition-colors ${size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${active ? 'bg-white text-slate-950' : 'text-slate-300 hover:text-white'}`}
+            className={`min-w-fit flex-1 whitespace-nowrap rounded-lg text-center font-semibold transition-colors ${size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-2 py-1.5 text-sm min-[360px]:px-3'} ${active ? 'bg-white text-slate-950' : 'text-slate-300 hover:text-white'}`}
           >
             {label}
           </button>

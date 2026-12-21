@@ -44,7 +44,7 @@ export default function Warmups() {
         title={warmStyle === 'band' ? 'Band Tension Warmups' : 'Dynamic Warmups'}
         subtitle={warmStyle === 'band' ? 'Light resistance band activation for shoulders, hips and glutes.' : "Raise your heart rate and loosen up the joints you're about to train."}
         workouts={warmups}
-        toggle={<Segmented options={[{ value: 'regular', label: 'Regular Warmup' }, { value: 'band', label: 'Band Tension' }]} value={warmStyle} onChange={setWarmStyle} />}
+        toggle={<Segmented className="w-full sm:w-auto" options={[{ value: 'regular', label: 'Regular Warmup' }, { value: 'band', label: 'Band Tension' }]} value={warmStyle} onChange={setWarmStyle} />}
       />
       <Section
         icon={Snowflake}
@@ -52,7 +52,7 @@ export default function Warmups() {
         title={stretchStyle === 'yoga' ? 'Yoga Stretching' : 'Static Stretches & Recovery'}
         subtitle={stretchStyle === 'yoga' ? 'Flowing yoga poses with timed holds to restore and open up.' : 'Longer holds to cool down, ease tight spots and recover.'}
         workouts={stretches}
-        toggle={<Segmented options={[{ value: 'regular', label: 'Regular Stretching' }, { value: 'yoga', label: 'Yoga' }]} value={stretchStyle} onChange={setStretchStyle} />}
+        toggle={<Segmented className="w-full sm:w-auto" options={[{ value: 'regular', label: 'Regular Stretching' }, { value: 'yoga', label: 'Yoga' }]} value={stretchStyle} onChange={setStretchStyle} />}
       />
     </div>
   )

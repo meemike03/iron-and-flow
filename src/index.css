@@ -10,7 +10,9 @@ body {
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
 }
-* { min-width: 0; }
+@layer base {
+  * { min-width: 0; }
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
