@@ -72,6 +72,7 @@ function Shell() {
     setTabParams({ ...params, nonce: Date.now() })
     setDetailId(null)
     window.scrollTo({ top: 0 })
+    document.getElementById('root')?.scrollTo?.({ top: 0 })
   }, [])
 
   const startWorkout = useCallback((workoutId, opts = {}) => {

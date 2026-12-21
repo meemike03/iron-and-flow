@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@custom-variant sm { @media (width >= 40rem) { &:where(html:not(.rot) *) { @slot; } } }
+@custom-variant md { @media (width >= 48rem) { &:where(html:not(.rot) *) { @slot; } } }
+@custom-variant lg { @media (width >= 64rem) { &:where(html:not(.rot) *) { @slot; } } }
+@custom-variant xl { @media (width >= 80rem) { &:where(html:not(.rot) *) { @slot; } } }
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -169,16 +174,16 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* Portrait only on phones. iOS home-screen apps ignore the manifest orientation, so cover the app in landscape. */
-#rotate-lock { display: none; }
-@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
-  #rotate-lock {
-    display: flex; position: fixed; inset: 0; z-index: 2147483647;
-    flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
-    background: var(--bg-main, #0F172A); color: var(--text-primary, #F1F5F9);
-  }
-  #rotate-lock svg { color: var(--accent, #10B981); margin-bottom: 0.5rem; }
-  #rotate-lock p { font-size: 1.25rem; font-weight: 900; margin: 0; }
-  #rotate-lock span { font-size: 0.875rem; color: var(--text-muted, #94A3B8); }
-  #root { visibility: hidden; }
+/* Portrait lock. Phones in landscape get the whole app counter-rotated so it stays upright
+   (iOS home-screen apps ignore the manifest's orientation). index.html sets html.rot + direction. */
+html.rot, html.rot body { overflow: hidden; height: 100%; }
+html.rot #app-frame {
+  position: fixed; box-sizing: border-box; overflow: hidden;
+  width: var(--sh, 100vh); height: var(--sw, 100vw);
+  transform-origin: 0 0; background: var(--bg-main, #0F172A);
 }
+html.rot-ccw #app-frame { top: var(--sh, 100vh); left: 0; transform: rotate(-90deg); border-top: env(safe-area-inset-left) solid var(--bg-main, #0F172A); }
+html.rot-cw #app-frame { top: 0; left: var(--sw, 100vw); transform: rotate(90deg); border-top: env(safe-area-inset-right) solid var(--bg-main, #0F172A); }
+html.rot #root { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.rot #root .min-h-dvh { min-height: 100%; }
+html.rot .max-h-\[92dvh\] { max-height: calc(var(--sw, 100vw) * 0.92); }
