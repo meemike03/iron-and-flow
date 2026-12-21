@@ -3,10 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 const PREFIX = 'ironflow:'
 
 // Safely read a value, falling back when storage is missing, corrupt, or the wrong shape.
+// Keys starting with "=" are stored as-is (no "ironflow:" prefix).
+const fullKey = (key) => (key.startsWith('=') ? key.slice(1) : PREFIX + key)
+
 export function readStorage(key, fallback, validate) {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return fallback
-    const raw = window.localStorage.getItem(PREFIX + key)
+    const raw = window.localStorage.getItem(fullKey(key))
     if (raw == null) return fallback
     const parsed = JSON.parse(raw)
     if (validate && !validate(parsed)) return fallback
@@ -18,7 +21,7 @@ export function readStorage(key, fallback, validate) {
 
 export function writeStorage(key, value) {
   try {
-    window.localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    window.localStorage.setItem(fullKey(key), JSON.stringify(value))
   } catch {
     // Storage full or blocked (e.g. private mode). The app keeps working in memory.
   }
@@ -38,7 +41,7 @@ export function useLocalStorage(key, fallback, validate) {
   // Keep multiple tabs in sync.
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === PREFIX + key) setValue(readStorage(key, fallback, validate))
+      if (e.key === fullKey(key)) setValue(readStorage(key, fallback, validate))
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck, Settings, Palette } from 'lucide-react'
+import { CalendarDays, Dumbbell, Flame, LayoutDashboard, Wrench, CircleCheck, Settings, Palette, Timer } from 'lucide-react'
 import { AppDataProvider } from './hooks/AppData'
 import { UIContext } from './hooks/ui'
 import Dashboard from './views/Dashboard'
@@ -7,6 +7,7 @@ import Workouts from './views/Workouts'
 import CalendarView from './views/Calendar'
 import Builder from './views/Builder'
 import Warmups from './views/Warmups'
+import TimerView from './views/Timer'
 import WorkoutDetail from './components/WorkoutDetail'
 import ScheduleModal from './components/ScheduleModal'
 import Player from './components/Player'
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'calendar', label: 'Calendar', short: 'Calendar', icon: CalendarDays },
   { id: 'builder', label: 'Builder', short: 'Builder', icon: Wrench },
   { id: 'warmups', label: 'Warmups & Stretches', short: 'Warmups', icon: Flame },
+  { id: 'timer', label: 'Circuit Timer', short: 'Timer', icon: Timer },
 ]
 
 
@@ -74,7 +76,7 @@ function Shell() {
 
   const startWorkout = useCallback((workoutId, opts = {}) => {
     setDetailId(null)
-    setPlayer({ workoutId, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, key: Date.now() })
+    setPlayer({ workoutId, workout: opts.workout || null, autostart: !!opts.autostart, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, key: Date.now() })
   }, [])
 
   const ui = {
@@ -147,12 +149,13 @@ function Shell() {
             {tab === 'calendar' && <CalendarView key={tabParams.nonce} params={tabParams} />}
             {tab === 'builder' && <Builder key={tabParams.nonce} params={tabParams} />}
             {tab === 'warmups' && <Warmups />}
+            {tab === 'timer' && <TimerView />}
           </div>
         </main>
 
         {/* Mobile bottom tab bar */}
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-slate-950/95 backdrop-blur md:hidden pb-safe" aria-label="Main">
-          <div className="grid grid-cols-5">
+          <div className="grid grid-cols-6">
             {TABS.map(({ id, short, icon: Icon }) => {
               const active = tab === id
               return (
@@ -161,7 +164,7 @@ function Shell() {
                   type="button"
                   onClick={() => goTo(id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold transition-colors ${active ? 'text-emerald-400' : 'text-slate-500 hover:text-slate-300'}`}
+                  className={`flex flex-col items-center gap-1 px-0.5 py-2.5 text-[10px] font-semibold transition-colors ${active ? 'text-emerald-400' : 'text-slate-500 hover:text-slate-300'}`}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
                   {short}

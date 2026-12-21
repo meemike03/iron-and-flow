@@ -22,52 +22,100 @@ body {
    (slate for surfaces/text, emerald for the accent) is derived from them, so every
    screen, modal, calendar badge and timer follows the theme. */
 html[data-theme="obsidian"] {
-  --bg-main: #0F172A; --bg-card: #1E293B; --bg-elevated: #2B3a52;
+  --bg-main: #0F172A; --bg-card: #1E293B; --bg-elevated: #2B3A52;
   --text-primary: #F1F5F9; --text-muted: #94A3B8; --accent: #10B981;
   --border-subtle: color-mix(in oklab, #F1F5F9 12%, transparent);
-  --accent-ink: #0F172A;
+  --accent-text: #0F172A; --accent-ink: #0F172A; --accent-fill: #10B981;
 }
 html[data-theme="amoled"] {
   --bg-main: #000000; --bg-card: #111111; --bg-elevated: #1E1E1E;
   --text-primary: #FAFAFA; --text-muted: #A1A1AA; --accent: #06B6D4;
   --border-subtle: color-mix(in oklab, #FAFAFA 12%, transparent);
-  --accent-ink: #000000;
+  --accent-text: #000000; --accent-ink: #000000; --accent-fill: #06B6D4;
 }
 html[data-theme="navy"] {
   --bg-main: #0B132B; --bg-card: #1C2541; --bg-elevated: #2A3760;
   --text-primary: #EEF2FF; --text-muted: #9AA8C7; --accent: #38BDF8;
   --border-subtle: color-mix(in oklab, #EEF2FF 12%, transparent);
-  --accent-ink: #0B132B;
+  --accent-text: #0B132B; --accent-ink: #0B132B; --accent-fill: #38BDF8;
 }
 html[data-theme="olive"] {
   --bg-main: #141A15; --bg-card: #1F2921; --bg-elevated: #2D3A2F;
   --text-primary: #F1F3EC; --text-muted: #A6B19F; --accent: #F59E0B;
   --border-subtle: color-mix(in oklab, #F1F3EC 12%, transparent);
-  --accent-ink: #141A15;
+  --accent-text: #141A15; --accent-ink: #141A15; --accent-fill: #F59E0B;
 }
 html[data-theme="crimson"] {
   --bg-main: #1A0F12; --bg-card: #2A181D; --bg-elevated: #3B232A;
   --text-primary: #FDF2F4; --text-muted: #C2A6AD; --accent: #EF4444;
   --border-subtle: color-mix(in oklab, #FDF2F4 12%, transparent);
-  --accent-ink: #1A0F12;
+  --accent-text: #1A0F12; --accent-ink: #1A0F12; --accent-fill: #EF4444;
 }
 html[data-theme="volt"] {
   --bg-main: #150F24; --bg-card: #231A38; --bg-elevated: #342852;
   --text-primary: #F5F3FF; --text-muted: #B0A5CC; --accent: #A855F7;
   --border-subtle: color-mix(in oklab, #F5F3FF 12%, transparent);
-  --accent-ink: #150F24;
+  --accent-text: #150F24; --accent-ink: #150F24; --accent-fill: #A855F7;
+}
+html[data-theme="lime"] {
+  --bg-main: #0D0D0D; --bg-card: #1C1C1C; --bg-elevated: #2A2A2A;
+  --text-primary: #F5F5F5; --text-muted: #A3A3A3; --accent: #C8FF00;
+  --border-subtle: color-mix(in oklab, #F5F5F5 12%, transparent);
+  --accent-text: #0D0D0D; --accent-ink: #0D0D0D; --accent-fill: #C8FF00;
+}
+html[data-theme="teal"] {
+  --bg-main: #042F2E; --bg-card: #0F4F4D; --bg-elevated: #1A615E;
+  --text-primary: #F0FDFA; --text-muted: #9CCFC8; --accent: #2DD4BF;
+  --border-subtle: color-mix(in oklab, #F0FDFA 12%, transparent);
+  --accent-text: #042F2E; --accent-ink: #042F2E; --accent-fill: #2DD4BF;
 }
 html[data-theme="daylight"] {
   --bg-main: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #EDF1F6;
   --text-primary: #0F172A; --text-muted: #475569; --accent: #059669;
   --border-subtle: color-mix(in oklab, #0F172A 12%, transparent);
-  --accent-ink: #FFFFFF;
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #04875E;
 }
 html[data-theme="stone"] {
   --bg-main: #F4F1EA; --bg-card: #FFFFFF; --bg-elevated: #EAE4D8;
   --text-primary: #1C1917; --text-muted: #57534E; --accent: #EA580C;
   --border-subtle: color-mix(in oklab, #1C1917 12%, transparent);
-  --accent-ink: #FFFFFF;
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #C94C0A;
+}
+html[data-theme="glacier"] {
+  --bg-main: #F0F9FF; --bg-card: #FFFFFF; --bg-elevated: #E0F0FA;
+  --text-primary: #0C4A6E; --text-muted: #3B6680; --accent: #0284C7;
+  --border-subtle: color-mix(in oklab, #0C4A6E 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #027CBB;
+}
+html[data-theme="sage"] {
+  --bg-main: #F2F7F4; --bg-card: #FFFFFF; --bg-elevated: #E3EDE7;
+  --text-primary: #143326; --text-muted: #4A6657; --accent: #2E7D5B;
+  --border-subtle: color-mix(in oklab, #143326 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #2E7D5B;
+}
+html[data-theme="rose"] {
+  --bg-main: #FFF1F2; --bg-card: #FFFFFF; --bg-elevated: #FCE4E7;
+  --text-primary: #4C0519; --text-muted: #7A4A55; --accent: #E11D48;
+  --border-subtle: color-mix(in oklab, #4C0519 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #E11D48;
+}
+html[data-theme="lavender"] {
+  --bg-main: #F5F3FF; --bg-card: #FFFFFF; --bg-elevated: #EAE6FB;
+  --text-primary: #2E1065; --text-muted: #5E5080; --accent: #7C3AED;
+  --border-subtle: color-mix(in oklab, #2E1065 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #7C3AED;
+}
+html[data-theme="sunburst"] {
+  --bg-main: #FFFBEB; --bg-card: #FFFFFF; --bg-elevated: #F8EFD3;
+  --text-primary: #451A03; --text-muted: #7A5A40; --accent: #D97706;
+  --border-subtle: color-mix(in oklab, #451A03 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #B26205;
+}
+html[data-theme="mono"] {
+  --bg-main: #F4F4F5; --bg-card: #FFFFFF; --bg-elevated: #E8E8EA;
+  --text-primary: #09090B; --text-muted: #52525B; --accent: #18181B;
+  --border-subtle: color-mix(in oklab, #09090B 12%, transparent);
+  --accent-text: #FFFFFF; --accent-ink: #FFFFFF; --accent-fill: #18181B;
 }
 html[data-theme] {
   --color-slate-950: var(--bg-main);
@@ -89,10 +137,10 @@ html[data-theme] {
   --color-emerald-200: color-mix(in oklab, var(--accent), white 55%);
   background-color: var(--bg-main);
 }
-html[data-theme] .bg-emerald-500 { color: var(--accent-ink); }
+html[data-theme] .bg-emerald-500 { background-color: var(--accent-fill, var(--accent)); color: var(--accent-text, var(--accent-ink)); }
 
 /* Light themes: darker accent text and secondary colors so they stay readable on pale backgrounds. */
-html[data-theme="daylight"], html[data-theme="stone"] {
+html[data-theme="daylight"], html[data-theme="stone"], html[data-theme="glacier"], html[data-theme="sage"], html[data-theme="rose"], html[data-theme="lavender"], html[data-theme="sunburst"], html[data-theme="mono"] {
   color-scheme: light;
   --color-black: #0f172a;
   --color-emerald-400: color-mix(in oklab, var(--accent), black 8%);
@@ -106,8 +154,8 @@ html[data-theme="daylight"], html[data-theme="stone"] {
   --color-rose-200: #9f1239; --color-rose-300: #be123c; --color-rose-400: #e11d48;
   --color-yellow-400: #eab308;
 }
-html[data-theme="daylight"] .bg-black\/70, html[data-theme="stone"] .bg-black\/70 { background-color: rgb(15 23 42 / 0.45); }
-html[data-theme="daylight"] .shadow-2xl, html[data-theme="stone"] .shadow-2xl { box-shadow: 0 20px 40px -12px rgb(15 23 42 / 0.35); }
+html[data-theme="daylight"] .bg-black\/70, html[data-theme="stone"] .bg-black\/70, html[data-theme="glacier"] .bg-black\/70, html[data-theme="sage"] .bg-black\/70, html[data-theme="rose"] .bg-black\/70, html[data-theme="lavender"] .bg-black\/70, html[data-theme="sunburst"] .bg-black\/70, html[data-theme="mono"] .bg-black\/70 { background-color: rgb(15 23 42 / 0.45); }
+html[data-theme="daylight"] .shadow-2xl, html[data-theme="stone"] .shadow-2xl, html[data-theme="glacier"] .shadow-2xl, html[data-theme="sage"] .shadow-2xl, html[data-theme="rose"] .shadow-2xl, html[data-theme="lavender"] .shadow-2xl, html[data-theme="sunburst"] .shadow-2xl, html[data-theme="mono"] .shadow-2xl { box-shadow: 0 20px 40px -12px rgb(15 23 42 / 0.35); }
 .app-glow { background-image: radial-gradient(ellipse at top, color-mix(in oklab, var(--accent, #10b981) 10%, transparent), transparent 55%); }
 
 /* No visible scrollbars (iOS scroll indicator included where Safari allows it). */

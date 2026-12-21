@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Check, ChevronLeft, ChevronRight, Clock, Flame, Pause, Play, Plus, RotateCcw,
   SkipForward, Snowflake, Trophy, X, Flag, ListChecks, Repeat, Volume2, VolumeX, History, Medal,
+  StickyNote, TrendingUp,
 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
@@ -11,6 +12,7 @@ import { estimateMinutes, formatClock, resolveItem, targetLabel } from '../lib/u
 import { Button, CategoryBadge, IconButton, Modal, Segmented } from './ui'
 import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerformance, sessionPRs, topSet } from '../lib/pro'
 import { beep, chime, unlockAudio } from '../lib/sound'
+import { RATINGS, nudgeFor } from '../lib/rating'
 
 const SECTION_META = {
   Warmup: { label: 'Warmup', icon: Flame, cls: 'bg-orange-500/15 text-orange-300' },
@@ -32,6 +34,26 @@ function buildExercises(sections) {
     })
   })
   return list
+}
+
+function sectionsFor(warm, workout, cool) {
+  const sections = []
+  if (warm) sections.push({ section: 'Warmup', items: warm.exercises })
+  sections.push({ section: 'Main', items: workout.exercises })
+  if (cool) sections.push({ section: 'Cooldown', items: cool.exercises })
+  return sections
+}
+
+export function RatingNudge({ workoutId, className = '' }) {
+  const { lastRating, profile } = useAppData()
+  const last = lastRating(workoutId)
+  if (!last) return null
+  const tone = last.rating === 'brutal' ? 'bg-rose-500/10 text-rose-200 ring-rose-500/30' : last.rating === 'easy' ? 'bg-amber-400/10 text-amber-200 ring-amber-400/30' : 'bg-emerald-500/10 text-emerald-200 ring-emerald-500/30'
+  return (
+    <p className={`flex items-start gap-2 rounded-xl px-3 py-2 text-sm font-medium ring-1 ${tone} ${className}`}>
+      <TrendingUp className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{nudgeFor(last.rating, profile.unit)}
+    </p>
+  )
 }
 
 // ---------------------------------------------------------------- Pre-start
@@ -69,12 +91,8 @@ function PreStart({ workout, config, onStart, onExit }) {
         if (key) updateScheduled(key, config.scheduledEntryId, { warmup: warmStyle, stretch: stretchStyle })
       }
     }
-    const sections = []
-    if (warm) sections.push({ section: 'Warmup', items: warm.exercises })
-    sections.push({ section: 'Main', items: workout.exercises })
-    if (cool) sections.push({ section: 'Cooldown', items: cool.exercises })
     unlockAudio()
-    onStart(buildExercises(sections))
+    onStart(buildExercises(sectionsFor(warm, workout, cool)))
   }
 
   return (
@@ -86,6 +104,7 @@ function PreStart({ workout, config, onStart, onExit }) {
         <CategoryBadge category={workout.category} />
         <h1 className="mt-3 text-3xl font-black leading-tight">{workout.title}</h1>
         <p className="mt-2 text-slate-400">{workout.exercises.length} exercises · about {minutes} min total</p>
+        <RatingNudge workoutId={workout.id} className="mt-4" />
 
         {!isRecovery && (
           <div className="mt-6 flex flex-col gap-2">
@@ -124,9 +143,10 @@ function PreStart({ workout, config, onStart, onExit }) {
 
 // ---------------------------------------------------------------- Active session
 function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit }) {
-  const { profile, completedHistory, personalRecords, muted, setMuted } = useAppData()
+  const { profile, completedHistory, personalRecords, muted, setMuted, exerciseNotes, setExerciseNote } = useAppData()
   const elapsed = useElapsed(startedAt)
   const [swapOpen, setSwapOpen] = useState(false)
+  const [noteEdit, setNoteEdit] = useState(null) // draft text while editing
   // Bests as they stood when the session began, so PRs compare against past workouts only.
   const [bests] = useState(() => allTimeBests(completedHistory, personalRecords))
   const prFlags = useMemo(() => sessionPRs(exercises, bests), [exercises, bests])
@@ -183,6 +203,7 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
     rest.stop()
     setRestInfo(null)
     pendingAuto.current = false
+    setNoteEdit(null)
     setIndex(Math.max(0, Math.min(exercises.length - 1, i)))
   }
 
@@ -262,6 +283,9 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
   const last = lastPerformance(completedHistory, exerciseKey(current))
   const lastTop = last ? topSet(last.sets) : null
   const currentPRs = prFlags[index] || []
+  const noteKey = exerciseKey(current)
+  const note = exerciseNotes[noteKey]?.text || ''
+  const saveNote = () => { setExerciseNote(noteKey, noteEdit); setNoteEdit(null) }
 
   return (
     <div className="flex min-h-full flex-col">
@@ -300,6 +324,31 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
           </button>
         </div>
         {current.swappedFrom && <p className="mt-1 text-xs text-slate-500">Swapped in for {current.swappedFrom}</p>}
+        {noteEdit === null ? (
+          note ? (
+            <button type="button" onClick={() => setNoteEdit(note)} aria-label={`Edit note for ${current.name}`} className="mt-2 flex w-full items-start gap-2 rounded-xl bg-amber-400/15 px-3 py-2 text-left text-sm font-medium text-amber-200 ring-1 ring-amber-400/40">
+              <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" /><span className="min-w-0 flex-1 break-words">{note}</span>
+            </button>
+          ) : (
+            <button type="button" onClick={() => setNoteEdit('')} className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-amber-300 hover:text-amber-200">
+              <StickyNote className="h-4 w-4" aria-hidden="true" />Add note
+            </button>
+          )
+        ) : (
+          <div className="mt-2 rounded-xl bg-amber-400/10 p-2 ring-1 ring-amber-400/40">
+            <textarea
+              autoFocus rows={2} maxLength={160} value={noteEdit} onChange={(e) => setNoteEdit(e.target.value)}
+              placeholder="e.g. Seat height 4, use the 25s, grip just outside shoulders"
+              aria-label={`Note for ${current.name}`}
+              className="w-full resize-none rounded-lg bg-slate-950/60 px-3 py-2 text-sm text-white ring-1 ring-inset ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+            <div className="mt-1.5 flex items-center justify-end gap-2">
+              {note && <Button size="sm" variant="ghost" onClick={() => { setExerciseNote(noteKey, ''); setNoteEdit(null) }}>Delete</Button>}
+              <Button size="sm" variant="secondary" onClick={() => setNoteEdit(null)}>Cancel</Button>
+              <Button size="sm" variant="amber" onClick={saveNote}>Save note</Button>
+            </div>
+          </div>
+        )}
         <p className="mt-1 text-sm text-slate-400">
           {current.muscleGroup} · Target <span className="font-semibold text-emerald-300">{current.sets.length} × {targetLabel(current)}</span>
           {current.restSeconds > 0 && <> · {current.restSeconds}s rest</>}
@@ -471,9 +520,15 @@ function SwapModal({ current, sessionIds, onPick, onClose }) {
 
 // ---------------------------------------------------------------- Finish
 function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResume, onExit }) {
-  const { logWorkout, stats, profile, completedHistory, personalRecords } = useAppData()
+  const { logWorkout, updateHistory, stats, profile, completedHistory, personalRecords } = useAppData()
   const { goTo } = useUI()
-  const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState(null) // the history entry once logged
+  const [rating, setRating] = useState(null)
+  const rate = (v) => {
+    const next = rating === v ? null : v
+    setRating(next)
+    if (saved) updateHistory(saved.id, { rating: next })
+  }
   const [bests] = useState(() => allTimeBests(completedHistory, personalRecords))
   const prFlags = useMemo(() => sessionPRs(exercises, bests), [exercises, bests])
   const prs = exercises.map((e, i) => ({ e, i })).filter(({ i }) => prFlags[i].some(Boolean))
@@ -483,10 +538,12 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
   const volume = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done && e.type === 'reps').reduce((v, s) => v + (Number(s.value) || 0) * (Number(s.weight) || 0), 0), 0)
 
   const save = () => {
-    logWorkout({
+    const entry = logWorkout({
       workoutId: workout.id,
       title: workout.title,
       category: workout.category,
+      ...(workout.quick ? { quick: true } : {}),
+      ...(rating ? { rating } : {}),
       scheduledEntryId,
       durationSeconds,
       totalSets: setsDone,
@@ -499,7 +556,7 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
         sets: e.sets.filter((s) => s.done).map((s) => ({ value: Number(s.value) || 0, weight: s.weight === '' ? null : Number(s.weight) })),
       })),
     })
-    setSaved(true)
+    setSaved(entry)
   }
 
   return (
@@ -538,10 +595,27 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
           </div>
         )}
 
+        <div className="mt-4 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
+          <p className="text-center text-sm font-bold">How did that feel?</p>
+          <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Workout difficulty">
+            {RATINGS.map((r) => {
+              const active = rating === r.value
+              const tone = r.value === 'brutal' ? 'ring-rose-400 bg-rose-500/15 text-rose-200' : r.value === 'easy' ? 'ring-amber-400 bg-amber-400/15 text-amber-200' : 'ring-emerald-400 bg-emerald-500/15 text-emerald-200'
+              return (
+                <button key={r.value} type="button" role="radio" aria-checked={active} onClick={() => rate(r.value)}
+                  className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-xs font-bold ring-1 ring-inset transition ${active ? tone + ' ring-2' : 'bg-slate-800 text-slate-300 ring-white/10 hover:bg-slate-700'}`}>
+                  <span className="text-xl" aria-hidden="true">{r.emoji}</span>{r.label}
+                </button>
+              )
+            })}
+          </div>
+          {rating && <p className="mt-2 text-center text-xs text-slate-400">{workout.quick ? 'Saved with this log.' : 'You\'ll get a tip based on this next time.'}</p>}
+        </div>
+
         {saved && (
           <div className="mt-4 rounded-2xl bg-emerald-500/10 p-4 text-center ring-1 ring-emerald-500/30">
             <p className="font-bold text-emerald-300">🔥 {stats.dayStreak}-day streak</p>
-            <p className="text-sm text-slate-300">Saved to your history and today's calendar.</p>
+            <p className="text-sm text-slate-300">{workout.quick ? 'Saved to your history.' : 'Saved to your history and today\'s calendar.'}</p>
           </div>
         )}
 
@@ -582,10 +656,16 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
 // ---------------------------------------------------------------- Player root
 export default function Player({ config, onExit }) {
   const { getWorkout } = useAppData()
-  const workout = useMemo(() => getWorkout(config.workoutId), [getWorkout, config.workoutId])
-  const [stage, setStage] = useState('prestart')
-  const [exercises, setExercises] = useState([])
-  const [startedAt, setStartedAt] = useState(0)
+  const workout = useMemo(() => config.workout || getWorkout(config.workoutId), [getWorkout, config.workout, config.workoutId])
+  // Generated workouts skip the pre-start screen and go straight into the session.
+  const [stage, setStage] = useState(config.autostart && workout ? 'active' : 'prestart')
+  const [exercises, setExercises] = useState(() => {
+    if (!config.autostart || !workout) return []
+    const warm = workout.warmupId ? getWorkout(workout.warmupId) : null
+    const cool = workout.cooldownId ? getWorkout(workout.cooldownId) : null
+    return buildExercises(sectionsFor(warm, workout, cool))
+  })
+  const [startedAt, setStartedAt] = useState(() => (config.autostart ? Date.now() : 0))
   const [duration, setDuration] = useState(0)
 
   if (!workout) return null

@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import {
-  BedDouble, CalendarDays, CalendarPlus, ChevronRight, CircleCheck, Clock, Dices, Flame, History,
+  BedDouble, Timer, Hourglass, CalendarDays, CalendarPlus, ChevronRight, CircleCheck, Clock, Dices, Flame, History,
   Play, Snowflake, Trophy, WandSparkles, Zap, ListChecks,
 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
@@ -8,6 +9,8 @@ import { FULL_STRETCH_ID, QUICK_WARMUP_ID } from '../data/workouts'
 import { addDays, dateKey, estimateMinutes, formatClock, prettyDate, todayKey } from '../lib/utils'
 import { Button, CategoryBadge, Card, SectionTitle, Segmented } from '../components/ui'
 import RecoveryMap from '../components/RecoveryMap'
+import QuickGen from '../components/QuickGen'
+import { RatingNudge } from '../components/Player'
 
 function greeting() {
   const h = new Date().getHours()
@@ -56,6 +59,7 @@ function Hero() {
             </div>
           </div>
         )}
+        <RatingNudge workoutId={w.id} className="mt-4" />
         {planned.length > 1 && <p className="mt-3 text-xs text-slate-400">+{planned.length - 1} more scheduled today. See the calendar.</p>}
       </div>
     )
@@ -106,6 +110,7 @@ function Hero() {
 export default function Dashboard() {
   const { stats, allWorkouts, getWorkout, scheduledWorkouts, completedHistory, profile } = useAppData()
   const { startWorkout, goTo, openDetail, toast } = useUI()
+  const [quickOpen, setQuickOpen] = useState(false)
 
   const randomChallenge = () => {
     const pool = allWorkouts.filter((w) => w.builtIn && !['Warmup', 'Stretch'].includes(w.category) && estimateMinutes(w, getWorkout) <= 40)
@@ -129,6 +134,7 @@ export default function Dashboard() {
     { label: 'Quick 10-Min Warmup', sub: 'Prime every joint', icon: Zap, cls: 'from-orange-500/25 ring-orange-500/30 text-orange-300', onClick: () => startWorkout(QUICK_WARMUP_ID) },
     { label: 'Full Body Stretch', sub: 'Recover head to toe', icon: Snowflake, cls: 'from-sky-500/25 ring-sky-500/30 text-sky-300', onClick: () => startWorkout(FULL_STRETCH_ID) },
     { label: 'Random Daily Challenge', sub: 'Roll the dice', icon: Dices, cls: 'from-violet-500/25 ring-violet-500/30 text-violet-300', onClick: randomChallenge },
+    { label: 'Circuit Timer', sub: 'EMOM, AMRAP, Tabata, Stopwatch', icon: Timer, cls: 'from-rose-500/25 ring-rose-500/30 text-rose-300', onClick: () => goTo('timer') },
   ]
 
   return (
@@ -139,6 +145,19 @@ export default function Dashboard() {
       </div>
 
       <Hero />
+
+      <button
+        type="button" onClick={() => setQuickOpen(true)}
+        className="group flex items-center gap-4 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-slate-900 to-cyan-500/15 p-4 text-left ring-1 ring-emerald-500/30 transition hover:brightness-125 sm:p-5"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500"><Hourglass className="h-6 w-6" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-black leading-tight">Quick Generator</span>
+          <span className="block text-sm text-slate-400">Only got 10 to 90 minutes? Get a custom workout that fits.</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 transition group-hover:text-white" aria-hidden="true" />
+      </button>
+      {quickOpen && <QuickGen onClose={() => setQuickOpen(false)} />}
 
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {statCards.map(({ label, value, unit, sub, icon: Icon, color }) => (
@@ -157,7 +176,7 @@ export default function Dashboard() {
 
       <section>
         <SectionTitle>Quick access</SectionTitle>
-        <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
           {quick.map(({ label, sub, icon: Icon, cls, onClick }) => (
             <button
               key={label}

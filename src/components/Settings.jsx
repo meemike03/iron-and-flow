@@ -47,9 +47,18 @@ export function downloadBackupFile(json) {
 
 function ThemePicker() {
   const { theme, setTheme } = useUI()
+  const current = THEMES.find((t) => t.id === theme)
+  const [group, setGroup] = useState(current?.light ? 'light' : 'dark')
+  const list = THEMES.filter((t) => (group === 'light' ? t.light : !t.light))
   return (
+    <>
+    <Segmented
+      className="mb-4 w-full"
+      options={[{ value: 'dark', label: `Dark Themes (${THEMES.filter((t) => !t.light).length})` }, { value: 'light', label: `Light Themes (${THEMES.filter((t) => t.light).length})` }]}
+      value={group} onChange={setGroup}
+    />
     <div className="grid grid-cols-2 gap-2.5">
-      {THEMES.map((t) => {
+      {list.map((t) => {
         const active = t.id === theme
         return (
           <button
@@ -75,6 +84,7 @@ function ThemePicker() {
         )
       })}
     </div>
+    </>
   )
 }
 

@@ -29,6 +29,12 @@ function mergeStreak(a, b) {
   return { ...latest, best: Math.max(a.best || 0, b.best || 0) }
 }
 
+function mergeNotes(a = {}, b = {}) {
+  const out = { ...b }
+  Object.entries(a).forEach(([k, v]) => { if (!out[k] || (v?.updatedAt || 0) >= (out[k]?.updatedAt || 0)) out[k] = v })
+  return out
+}
+
 /** `local` wins on ties for profile; lists are unioned. */
 export function mergeData(local = {}, remote = {}) {
   const deletedIds = [...new Set([...(local.deletedIds || []), ...(remote.deletedIds || [])])].slice(-3000)
@@ -55,5 +61,6 @@ export function mergeData(local = {}, remote = {}) {
     userStreak: mergeStreak(local.userStreak, remote.userStreak),
     deletedIds,
     personalRecords: mergeRecords(local.personalRecords, remote.personalRecords),
+    exerciseNotes: mergeNotes(local.exerciseNotes, remote.exerciseNotes),
   }
 }
