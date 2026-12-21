@@ -168,3 +168,17 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* Portrait only on phones. iOS home-screen apps ignore the manifest orientation, so cover the app in landscape. */
+#rotate-lock { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #rotate-lock {
+    display: flex; position: fixed; inset: 0; z-index: 2147483647;
+    flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
+    background: var(--bg-main, #0F172A); color: var(--text-primary, #F1F5F9);
+  }
+  #rotate-lock svg { color: var(--accent, #10B981); margin-bottom: 0.5rem; }
+  #rotate-lock p { font-size: 1.25rem; font-weight: 900; margin: 0; }
+  #rotate-lock span { font-size: 0.875rem; color: var(--text-muted, #94A3B8); }
+  #root { visibility: hidden; }
+}
