@@ -1,6 +1,6 @@
 // "I only have X minutes": builds a one-off workout from the exercise database that fits a time budget.
 import { EXERCISES } from '../data/exercises'
-import { estimateMinutes, shuffle, uid } from './utils'
+import { estimateMinutes, resolveItem, shuffle, uid } from './utils'
 import { stretchFor, warmupFor } from './planner'
 
 export const DURATIONS = [10, 15, 20, 30, 45, 60, 75, 90]
@@ -174,3 +174,68 @@ export function generateQuick({ minutes, equipment = [], focus = 'Full Body', wa
     extraMinutes: extra,
   }
 }
+
+const FOCUS_FOR_CATEGORY = { Cardio: 'Cardio', Military: 'Military / Grit', Calisthenics: 'Calisthenics' }
+
+/**
+ * Scales an existing routine so its main part fits `mainMinutes`: adjusts sets and rest to the time tier,
+ * drops trailing exercises when it runs long, and adds matching exercises when it's too short.
+ * Keeps the routine's id and title. Used by the auto-plan's session length.
+ */
+export function fitToTime(workout, mainMinutes, level = 'Intermediate') {
+  const budget = mainMinutes * 60
+  const tier = tierFor(mainMinutes)
+  const items = workout.exercises.map((raw) => {
+    const r = resolveItem(raw)
+    const rest = r.restSeconds > 0 ? (r.type === 'timed' ? tier.timedRest : tier.rest) : 0
+    return { raw: { ...raw, restSeconds: rest }, type: r.type, equipment: r.equipment, id: r.id }
+  })
+  const secs = (it) => itemSeconds({ sets: Number(it.raw.sets) || 1, repsOrSeconds: Number(it.raw.repsOrSeconds) || 1, restSeconds: it.raw.restSeconds }, it.type)
+  const perSet = (it) => secs({ ...it, raw: { ...it.raw, sets: 1 } }) - 15
+  const total = () => items.reduce((n, it) => n + secs(it), 0)
+
+  // Filler exercises in the same style, using only equipment the routine already uses.
+  const focus = workout.focus === 'upper' ? 'Upper Body' : workout.focus === 'lower' ? 'Lower Body' : FOCUS_FOR_CATEGORY[workout.category] || 'Full Body'
+  const gear = [...new Set(items.map((it) => it.equipment))].filter((e) => e !== 'None')
+  let pool = null
+  const addFiller = () => {
+    pool ||= shuffle(candidates(focus, gear, level))
+    const used = new Set(items.map((it) => it.id))
+    const e = pool.find((x) => !used.has(x.id))
+    if (!e) return false
+    const item = makeItem(e, tier, false)
+    items.push({ raw: item, type: e.type, equipment: e.equipment, id: e.id })
+    return true
+  }
+  const addSet = (cap) => {
+    const t = items.filter((it) => (Number(it.raw.sets) || 1) < cap).sort((a, b) => a.raw.sets - b.raw.sets)[0]
+    if (!t || total() + perSet(t) > budget + 30) return false
+    t.raw = { ...t.raw, sets: (Number(t.raw.sets) || 1) + 1 }
+    return true
+  }
+
+  // Too long: fewer sets first, then drop exercises from the end.
+  const shrink = () => { for (let g = 0; g < 200 && total() > budget + 60; g++) {
+    const t = items.filter((it) => (Number(it.raw.sets) || 1) > 2).sort((a, b) => b.raw.sets - a.raw.sets)[0]
+    const t1 = items.filter((it) => (Number(it.raw.sets) || 1) > 1).sort((a, b) => b.raw.sets - a.raw.sets)[0]
+    if (t) t.raw = { ...t.raw, sets: t.raw.sets - 1 }
+    else if (items.length > tier.min) items.pop()
+    else if (t1) t1.raw = { ...t1.raw, sets: t1.raw.sets - 1 }
+    else break
+  } }
+  shrink()
+  // Too short: more exercises up to the tier's minimum, then sets, then more exercises, then more sets.
+  for (let g = 0; g < 20 && items.length < tier.min && total() < budget - 60; g++) if (!addFiller()) break
+  for (let g = 0; g < 60 && total() < budget - 60; g++) if (!addSet(tier.compoundSets)) break
+  for (let g = 0; g < 20 && items.length < tier.max && total() < budget - 120; g++) {
+    if (!addFiller()) break
+    if (total() > budget + 60) { items.pop(); break }
+  }
+  for (let g = 0; g < 60 && total() < budget - 60; g++) if (!addSet(6)) break
+  shrink()
+
+  return { ...workout, exercises: items.map((it) => it.raw), fittedMinutes: mainMinutes }
+}
+
+/** Main-workout budget once the warmup and stretch are taken out of the session length. */
+export const mainBudget = (minutes, extraMinutes) => Math.max(Math.ceil(minutes * 0.5), minutes - extraMinutes)

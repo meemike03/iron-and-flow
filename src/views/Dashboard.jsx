@@ -40,11 +40,11 @@ function Hero() {
         <h2 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{w.title}</h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-300">
           <CategoryBadge category={w.category} />
-          <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" aria-hidden="true" />~{estimateMinutes(w, getWorkout)} min</span>
+          <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" aria-hidden="true" />{entry.minutes && !recovery ? `${entry.minutes} min` : `~${estimateMinutes(w, getWorkout)} min`}</span>
           <span className="inline-flex items-center gap-1"><ListChecks className="h-4 w-4" aria-hidden="true" />{w.exercises.length} exercises</span>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id, warmup, stretch })}>Start Workout</Button>
+          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id, warmup, stretch, minutes: entry.minutes })}>Start Workout</Button>
           <Button size="lg" variant="ghost" onClick={() => openDetail(w.id)}>Details</Button>
         </div>
         {!recovery && (

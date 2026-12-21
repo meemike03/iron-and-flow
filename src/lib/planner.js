@@ -75,7 +75,7 @@ function poolFor(type, level) {
  * Returns { [dateKey]: [{ type, workoutId, warmup?, stretch? }] } for the next 28 days.
  * Training days rotate evenly through the chosen types; each type cycles through its own pool.
  */
-export function generatePlan({ types, goal, daysPerWeek, level, warmup = 'regular', stretch = 'regular', start = new Date() }) {
+export function generatePlan({ types, goal, daysPerWeek, level, warmup = 'regular', stretch = 'regular', minutes = null, start = new Date() }) {
   const chosen = (types && types.length ? types : typesForGoal(goal)).filter((t) => POOLS[t])
   const pattern = TRAINING_PATTERN[daysPerWeek] || TRAINING_PATTERN[3]
   const pools = Object.fromEntries(chosen.map((t) => [t, poolFor(t, level)]))
@@ -94,7 +94,7 @@ export function generatePlan({ types, goal, daysPerWeek, level, warmup = 'regula
       // Never the same routine twice in a row.
       if (id === last && pool.length > 1) { used[type]++; id = pool[used[type] % pool.length] }
       used[type]++
-      plan[key] = [{ type: 'workout', workoutId: id, warmup, stretch }]
+      plan[key] = [{ type: 'workout', workoutId: id, warmup, stretch, ...(minutes ? { minutes } : {}) }]
       last = id
       t++
     } else {

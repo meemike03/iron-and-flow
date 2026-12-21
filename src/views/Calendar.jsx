@@ -1,3 +1,4 @@
+import { DURATIONS } from '../lib/quickgen'
 import { useMemo, useState } from 'react'
 import {
   BedDouble, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Eraser,
@@ -117,7 +118,7 @@ function DayPanel({ dayKey, onClose }) {
                   <div className="mt-1"><CategoryBadge category={w.category} /></div>
                 </div>
                 {isToday
-                  ? <Button size="sm" variant="cyan" icon={Play} onClick={() => { onClose(); startWorkout(w.id, { scheduledEntryId: e.id }) }}>Start</Button>
+                  ? <Button size="sm" variant="cyan" icon={Play} onClick={() => { onClose(); startWorkout(w.id, { scheduledEntryId: e.id, warmup: e.warmup, stretch: e.stretch, minutes: e.minutes }) }}>Start</Button>
                   : <IconButton icon={Eye} label={`View ${w.title}`} onClick={() => { onClose(); openDetail(w.id) }} />}
                 <IconButton icon={Trash2} label={`Remove ${w.title}`} onClick={() => removeScheduled(dayKey, e.id)} className="hover:text-rose-300" />
               </div>
@@ -177,15 +178,16 @@ function AutoPlanModal({ onClose }) {
   const [level, setLevel] = useState(profile.level)
   const [warmup, setWarmup] = useState(profile.warmupStyle || 'regular')
   const [stretch, setStretch] = useState(profile.stretchStyle || 'regular')
+  const [minutes, setMinutes] = useState(profile.planMinutes || null)
   const ordered = WORKOUT_TYPES.map((t) => t.value).filter((v) => types.includes(v))
-  const preview = useMemo(() => (ordered.length ? generatePlan({ types: ordered, daysPerWeek: days, level, warmup, stretch }) : {}), [ordered.join(), days, level, warmup, stretch]) // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = useMemo(() => (ordered.length ? generatePlan({ types: ordered, daysPerWeek: days, level, warmup, stretch, minutes }) : {}), [ordered.join(), days, level, warmup, stretch, minutes]) // eslint-disable-line react-hooks/exhaustive-deps
   const firstWeek = Object.entries(preview).slice(0, 7)
   const toggle = (v) => setTypes((ts) => (ts.includes(v) ? ts.filter((x) => x !== v) : [...ts, v]))
   const styleTitle = (list, v) => list.find((o) => o.value === v)?.label
 
   const generate = () => {
     if (!ordered.length) return
-    updateProfile({ planTypes: ordered, warmupStyle: warmup, stretchStyle: stretch, daysPerWeek: days, level })
+    updateProfile({ planTypes: ordered, warmupStyle: warmup, stretchStyle: stretch, daysPerWeek: days, level, planMinutes: minutes })
     applyPlan(preview)
     toast('4-week plan added to your calendar')
     onClose()
@@ -231,6 +233,21 @@ function AutoPlanModal({ onClose }) {
           <Segmented className="w-full" options={[3, 4, 5, 6].map((n) => ({ value: n, label: `${n}` }))} value={days} onChange={setDays} />
         </div>
         <div>
+          <p className="mb-1 text-xs font-medium text-slate-400">Session length <span className="text-slate-500">· warmup and stretch included</span></p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[null, ...DURATIONS].map((m) => {
+              const on = minutes === m
+              return (
+                <button key={m ?? 'any'} type="button" aria-pressed={on} onClick={() => setMinutes(m)}
+                  className={`h-10 rounded-xl text-sm font-semibold ring-1 ring-inset transition ${on ? 'bg-emerald-500 ring-emerald-500' : 'bg-slate-800/80 text-slate-300 ring-white/10 hover:bg-slate-700'}`}>
+                  {m ? `${m}m` : 'Any'}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500">{minutes ? `Every workout is scaled to fit ${minutes} minutes.` : 'Any: each workout runs its normal length.'}</p>
+        </div>
+        <div>
           <p className="mb-1 text-xs font-medium text-slate-400">Experience level</p>
           <Segmented className="w-full" options={['Beginner', 'Intermediate', 'Advanced']} value={level} onChange={setLevel} />
         </div>
@@ -246,7 +263,7 @@ function AutoPlanModal({ onClose }) {
       <h4 className="mb-2 mt-6 text-xs font-bold uppercase tracking-wide text-slate-400">First week preview</h4>
       {ordered.length > 0 && (
         <p className="mb-2 text-xs text-slate-400">
-          Each session: {warmup === 'none' ? 'no warmup' : `${styleTitle(WARMUP_STYLES, warmup)} warmup`} → workout → {stretch === 'none' ? 'no stretch' : `${styleTitle(STRETCH_STYLES, stretch)} stretch`}
+          Each session{minutes ? ` (${minutes} min)` : ''}: {warmup === 'none' ? 'no warmup' : `${styleTitle(WARMUP_STYLES, warmup)} warmup`} → workout → {stretch === 'none' ? 'no stretch' : `${styleTitle(STRETCH_STYLES, stretch)} stretch`}
         </p>
       )}
       <ul className="flex flex-col gap-1.5">

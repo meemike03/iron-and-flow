@@ -77,7 +77,7 @@ function Shell() {
 
   const startWorkout = useCallback((workoutId, opts = {}) => {
     setDetailId(null)
-    setPlayer({ workoutId, workout: opts.workout || null, autostart: !!opts.autostart, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, key: Date.now() })
+    setPlayer({ workoutId, workout: opts.workout || null, autostart: !!opts.autostart, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, minutes: opts.minutes || null, key: Date.now() })
   }, [])
 
   const ui = {

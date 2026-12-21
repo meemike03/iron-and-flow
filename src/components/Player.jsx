@@ -13,6 +13,7 @@ import { Button, CategoryBadge, IconButton, Modal, Segmented } from './ui'
 import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerformance, sessionPRs, topSet } from '../lib/pro'
 import { beep, chime, unlockAudio } from '../lib/sound'
 import { RATINGS, nudgeFor } from '../lib/rating'
+import { fitToTime, mainBudget } from '../lib/quickgen'
 
 const SECTION_META = {
   Warmup: { label: 'Warmup', icon: Flame, cls: 'bg-orange-500/15 text-orange-300' },
@@ -69,8 +70,9 @@ function StylePicker({ icon: Icon, iconCls, label, options, value, onChange, rou
   )
 }
 
-function PreStart({ workout, config, onStart, onExit }) {
+function PreStart({ workout: original, config, onStart, onExit }) {
   const { getWorkout, profile, updateProfile, updateScheduled, scheduledWorkouts } = useAppData()
+  const workout = original
   const isRecovery = ['Warmup', 'Stretch'].includes(workout.category)
   const [warmStyle, setWarmStyle] = useState(config.warmup || profile.warmupStyle || 'regular')
   const [stretchStyle, setStretchStyle] = useState(config.stretch || profile.stretchStyle || 'regular')
@@ -78,9 +80,12 @@ function PreStart({ workout, config, onStart, onExit }) {
   const customCooldown = workout.cooldownId ? getWorkout(workout.cooldownId) : null
   const warm = isRecovery ? null : customWarmup || getWorkout(warmupFor(warmStyle, workout))
   const cool = isRecovery ? null : customCooldown || getWorkout(stretchFor(stretchStyle, workout))
-  const minutes = estimateMinutes(workout, getWorkout)
-    + (warm && !customWarmup ? estimateMinutes(warm, getWorkout) : 0)
-    + (cool && !customCooldown ? estimateMinutes(cool, getWorkout) : 0)
+  // Auto-plan session length: scale the main workout so warmup + workout + stretch fit the time.
+  const extra = (warm ? estimateMinutes(warm, getWorkout) : 0) + (cool ? estimateMinutes(cool, getWorkout) : 0)
+  const budget = config.minutes && !isRecovery ? mainBudget(config.minutes, extra) : null
+  const fitted = useMemo(() => (budget ? fitToTime(original, budget, profile.level) : original), [original, budget, profile.level])
+  const main = { ...fitted, warmupId: null, cooldownId: null }
+  const minutes = estimateMinutes(main, getWorkout) + extra
 
   const begin = () => {
     if (!isRecovery) {
@@ -92,7 +97,7 @@ function PreStart({ workout, config, onStart, onExit }) {
       }
     }
     unlockAudio()
-    onStart(buildExercises(sectionsFor(warm, workout, cool)))
+    onStart(buildExercises(sectionsFor(warm, fitted, cool)))
   }
 
   return (
@@ -103,7 +108,7 @@ function PreStart({ workout, config, onStart, onExit }) {
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-8">
         <CategoryBadge category={workout.category} />
         <h1 className="mt-3 text-3xl font-black leading-tight">{workout.title}</h1>
-        <p className="mt-2 text-slate-400">{workout.exercises.length} exercises · about {minutes} min total</p>
+        <p className="mt-2 text-slate-400">{fitted.exercises.length} exercises · about {minutes} min total{budget ? <span className="text-emerald-300"> · fitted to your {config.minutes}-min plan</span> : null}</p>
         <RatingNudge workoutId={workout.id} className="mt-4" />
 
         {!isRecovery && (
@@ -122,7 +127,7 @@ function PreStart({ workout, config, onStart, onExit }) {
         )}
 
         <ol className="mt-6 flex flex-col divide-y divide-white/5 rounded-2xl bg-slate-900/60 ring-1 ring-white/10">
-          {workout.exercises.map((raw, i) => {
+          {fitted.exercises.map((raw, i) => {
             const r = resolveItem(raw)
             return (
               <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
