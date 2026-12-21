@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { Check, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
+import { Check, MessageSquareHeart, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
 import { THEMES } from '../lib/theme'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { Button, Modal, Segmented } from './ui'
+import FeedbackModal from './Feedback'
 
 function Row({ icon: Icon, title, sub, children, stacked = false }) {
   if (stacked) {
@@ -102,6 +103,7 @@ export default function SettingsModal({ onClose }) {
   const { toast } = useUI()
   const fileRef = useRef(null)
   const [error, setError] = useState(null)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const prCount = Object.keys(personalRecords).length
 
   const onImport = async (e) => {
@@ -148,6 +150,9 @@ export default function SettingsModal({ onClose }) {
             onChange={(v) => setMuted(v === 'off')}
           />
         </Row>
+        <Row icon={MessageSquareHeart} title="Send feedback" sub="Ideas, bugs, feature requests">
+          <Button size="sm" variant="secondary" onClick={() => setFeedbackOpen(true)}>Write</Button>
+        </Row>
         <div className="py-4">
           <p className="font-semibold">Backup &amp; restore</p>
           <p className="mt-0.5 text-xs text-slate-400">A .json file with your calendar, history, custom workouts{prCount ? ` and ${prCount} personal records` : ' and PRs'}.</p>
@@ -160,6 +165,7 @@ export default function SettingsModal({ onClose }) {
           {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
         </div>
       </div>
+      {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </Modal>
   )
 }
