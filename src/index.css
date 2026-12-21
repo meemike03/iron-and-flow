@@ -10,6 +10,8 @@
 }
 
 html, body, #root { height: 100%; }
+/* No rubber-band bounce: it drags the sticky header around on iPhone. */
+html, body { overscroll-behavior: none; }
 body {
   @apply bg-slate-950 text-white antialiased;
   overflow-x: hidden;
@@ -176,6 +178,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adj
 
 /* Portrait lock. Phones in landscape get the whole app counter-rotated so it stays upright
    (iOS home-screen apps ignore the manifest's orientation). index.html sets html.rot + direction. */
+html.rotating *, html.rotating *::before, html.rotating *::after { transition: none !important; animation: none !important; }
 html.rot, html.rot body { overflow: hidden; height: 100%; }
 html.rot #app-frame {
   position: fixed; box-sizing: border-box; overflow: hidden;
@@ -184,6 +187,6 @@ html.rot #app-frame {
 }
 html.rot-ccw #app-frame { top: var(--sh, 100vh); left: 0; transform: rotate(-90deg); border-top: env(safe-area-inset-left) solid var(--bg-main, #0F172A); }
 html.rot-cw #app-frame { top: 0; left: var(--sw, 100vw); transform: rotate(90deg); border-top: env(safe-area-inset-right) solid var(--bg-main, #0F172A); }
-html.rot #root { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html.rot #root { height: 100%; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch; }
 html.rot #root .min-h-dvh { min-height: 100%; }
 html.rot .max-h-\[92dvh\] { max-height: calc(var(--sw, 100vw) * 0.92); }

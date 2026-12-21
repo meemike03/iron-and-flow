@@ -40,9 +40,22 @@ if (handoff && !standalone) {
 
 // Offline support when installed to the home screen. Skipped where service workers aren't allowed.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // Home-screen apps resume instead of reloading, so check for a new version whenever the app comes back,
+  // and switch to it right away (unless a workout is in progress; then on the next resume).
+  const hadController = !!navigator.serviceWorker.controller
+  let pending = false
+  const busy = () => !!document.querySelector('[aria-label$=" player"]')
+  const reloadIfIdle = () => { if (pending && !busy()) { pending = false; window.location.reload() } }
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { pending = true; reloadIfIdle() } })
   window.addEventListener('load', () => {
     try {
-      navigator.serviceWorker.register('./sw.js').catch(() => {})
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible') return
+          reloadIfIdle()
+          reg.update().catch(() => {})
+        })
+      }).catch(() => {})
     } catch {
       // not available in this context
     }
