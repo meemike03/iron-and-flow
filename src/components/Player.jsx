@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Check, ChevronLeft, ChevronRight, Clock, Flame, Pause, Play, Plus, RotateCcw,
   SkipForward, Snowflake, Trophy, X, Flag, ListChecks, Repeat, Volume2, VolumeX, History, Medal,
-  StickyNote, TrendingUp,
+  StickyNote, TrendingUp, HeartPulse, Gauge,
 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
@@ -13,7 +13,8 @@ import { Button, CategoryBadge, IconButton, Modal, Segmented } from './ui'
 import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerformance, sessionPRs, topSet } from '../lib/pro'
 import { beep, chime, unlockAudio } from '../lib/sound'
 import { RATINGS, nudgeFor } from '../lib/rating'
-import { fitToTime, mainBudget } from '../lib/quickgen'
+import { mainBudget, prescribe } from '../lib/prescribe'
+import { effortCue, joinWords, soreMuscles } from '../lib/science'
 
 const SECTION_META = {
   Warmup: { label: 'Warmup', icon: Flame, cls: 'bg-orange-500/15 text-orange-300' },
@@ -71,7 +72,7 @@ function StylePicker({ icon: Icon, iconCls, label, options, value, onChange, rou
 }
 
 function PreStart({ workout: original, config, onStart, onExit }) {
-  const { getWorkout, profile, updateProfile, updateScheduled, scheduledWorkouts } = useAppData()
+  const { getWorkout, profile, updateProfile, updateScheduled, scheduledWorkouts, completedHistory, lastRating } = useAppData()
   const workout = original
   const isRecovery = ['Warmup', 'Stretch'].includes(workout.category)
   const [warmStyle, setWarmStyle] = useState(config.warmup || profile.warmupStyle || 'regular')
@@ -80,10 +81,20 @@ function PreStart({ workout: original, config, onStart, onExit }) {
   const customCooldown = workout.cooldownId ? getWorkout(workout.cooldownId) : null
   const warm = isRecovery ? null : customWarmup || getWorkout(warmupFor(warmStyle, workout))
   const cool = isRecovery ? null : customCooldown || getWorkout(stretchFor(stretchStyle, workout))
-  // Auto-plan session length: scale the main workout so warmup + workout + stretch fit the time.
+  // Planned sessions are dosed for the level and week, eased off for sore muscles, and scaled so warmup + workout + stretch fit the time.
   const extra = (warm ? estimateMinutes(warm, getWorkout) : 0) + (cool ? estimateMinutes(cool, getWorkout) : 0)
   const budget = config.minutes && !isRecovery ? mainBudget(config.minutes, extra) : null
-  const fitted = useMemo(() => (budget ? fitToTime(original, budget, profile.level) : original), [original, budget, profile.level])
+  const plan = config.plan
+  const planned = !isRecovery && !!(plan?.week || budget)
+  const level = plan?.level || profile.level
+  const [openedAt] = useState(() => Date.now())
+  const sore = useMemo(() => (planned ? soreMuscles(completedHistory, openedAt) : {}), [planned, completedHistory, openedAt])
+  const last = lastRating(original.id)
+  const easeOff = last?.rating === 'brutal' && openedAt - Date.parse(last.completedAt || last.date) < 14 * 864e5
+  const fitted = useMemo(
+    () => (planned ? prescribe(original, { level, week: plan?.week || 1, extras: plan?.extras, mainMinutes: budget, sore, easeOff }) : original),
+    [planned, original, level, plan, budget, sore, easeOff],
+  )
   const main = { ...fitted, warmupId: null, cooldownId: null }
   const minutes = estimateMinutes(main, getWorkout) + extra
 
@@ -110,6 +121,18 @@ function PreStart({ workout: original, config, onStart, onExit }) {
         <h1 className="mt-3 text-3xl font-black leading-tight">{workout.title}</h1>
         <p className="mt-2 text-slate-400">{fitted.exercises.length} exercises · about {minutes} min total{budget ? <span className="text-emerald-300"> · fitted to your {config.minutes}-min plan</span> : null}</p>
         <RatingNudge workoutId={workout.id} className="mt-4" />
+        {planned && (easeOff || fitted.eased.length > 0) && (
+          <p className="mt-2 flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-sm font-medium text-amber-200 ring-1 ring-amber-400/30">
+            <HeartPulse className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            {easeOff ? 'One set fewer per exercise today, because last time was Brutal.' : `Still recovering: ${joinWords(Object.keys(sore))}. Those exercises have one set fewer today.`}
+          </p>
+        )}
+        {planned && (
+          <p className="mt-2 flex items-start gap-2 rounded-xl bg-slate-900 px-3 py-2 text-sm text-slate-300 ring-1 ring-white/10">
+            <Gauge className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" aria-hidden="true" />
+            <span>{plan?.week && <b>Week {plan.week} of 4 · {level}. </b>}{effortCue(level, fitted)}</span>
+          </p>
+        )}
 
         {!isRecovery && (
           <div className="mt-6 flex flex-col gap-2">

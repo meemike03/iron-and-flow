@@ -6,9 +6,11 @@ import {
 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
-import { STRETCH_STYLES, WARMUP_STYLES, WORKOUT_TYPES, generatePlan, typesForGoal } from '../lib/planner'
+import { STRETCH_STYLES, WARMUP_STYLES, WORKOUT_TYPES, generatePlan, planSummary, typesForGoal } from '../lib/planner'
 import { addDays, dateKey, formatClock, prettyDate, startOfWeek, todayKey } from '../lib/utils'
-import { Button, CategoryBadge, IconButton, Modal, Segmented, Select } from '../components/ui'
+import { joinWords } from '../lib/science'
+import { Button, CategoryBadge, IconButton, Modal, Segmented } from '../components/ui'
+import Research from '../components/Research'
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -118,8 +120,8 @@ function DayPanel({ dayKey, onClose }) {
                   <div className="mt-1"><CategoryBadge category={w.category} /></div>
                 </div>
                 {isToday
-                  ? <Button size="sm" variant="cyan" icon={Play} onClick={() => { onClose(); startWorkout(w.id, { scheduledEntryId: e.id, warmup: e.warmup, stretch: e.stretch, minutes: e.minutes }) }}>Start</Button>
-                  : <IconButton icon={Eye} label={`View ${w.title}`} onClick={() => { onClose(); openDetail(w.id) }} />}
+                  ? <Button size="sm" variant="cyan" icon={Play} onClick={() => { onClose(); startWorkout(w.id, { scheduledEntryId: e.id, warmup: e.warmup, stretch: e.stretch, minutes: e.minutes, plan: e }) }}>Start</Button>
+                  : <IconButton icon={Eye} label={`View ${w.title}`} onClick={() => { onClose(); openDetail(w.id, e) }} />}
                 <IconButton icon={Trash2} label={`Remove ${w.title}`} onClick={() => removeScheduled(dayKey, e.id)} className="hover:text-rose-300" />
               </div>
             )
@@ -170,8 +172,34 @@ function DayPanel({ dayKey, onClose }) {
 }
 
 // ---------------------------------------------------------------- Auto-plan
+/** Weekly sets per muscle the plan delivers, against the level's target. */
+function PlanCheck({ summary }) {
+  if (!summary.growth) {
+    return <p className="mt-4 rounded-2xl bg-slate-800/60 p-4 text-sm text-slate-300 ring-1 ring-white/10">This mix builds fitness and endurance. Add Weights or Calisthenics if you also want to grow muscle.</p>
+  }
+  return (
+    <div className="mt-4 rounded-2xl bg-slate-800/60 p-4 ring-1 ring-white/10">
+      <p className="text-sm font-bold">Weekly sets per muscle</p>
+      <p className="mt-0.5 text-xs text-slate-400">Average over the 4 weeks, next to the target for your level.</p>
+      <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2.5">
+        {summary.muscles.map(({ muscle, sets, target }) => (
+          <li key={muscle} className="text-xs">
+            <span className="flex justify-between gap-2"><span className="text-slate-300">{muscle}</span><span className="tabular-nums text-slate-400"><b className="text-slate-200">{sets}</b> / {target}</span></span>
+            <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-700">
+              <span className={`block h-full rounded-full ${summary.short.includes(muscle) ? 'bg-amber-400' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, (sets / target) * 100)}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {summary.short.length > 0 && (
+        <p className="mt-3 text-xs text-amber-200">{joinWords(summary.short)} {summary.short.length > 1 ? 'land' : 'lands'} under target with these choices. More days, longer sessions or fewer types would raise {summary.short.length > 1 ? 'them' : 'it'}.</p>
+      )}
+    </div>
+  )
+}
+
 function AutoPlanModal({ onClose }) {
-  const { applyPlan, getWorkout, profile, updateProfile } = useAppData()
+  const { applyPlan, getWorkout, profile, updateProfile, completedHistory } = useAppData()
   const { toast } = useUI()
   const [types, setTypes] = useState(() => profile.planTypes?.length ? profile.planTypes : typesForGoal(profile.goal))
   const [days, setDays] = useState(profile.daysPerWeek)
@@ -180,7 +208,8 @@ function AutoPlanModal({ onClose }) {
   const [stretch, setStretch] = useState(profile.stretchStyle || 'regular')
   const [minutes, setMinutes] = useState(profile.planMinutes || null)
   const ordered = WORKOUT_TYPES.map((t) => t.value).filter((v) => types.includes(v))
-  const preview = useMemo(() => (ordered.length ? generatePlan({ types: ordered, daysPerWeek: days, level, warmup, stretch, minutes }) : {}), [ordered.join(), days, level, warmup, stretch, minutes]) // eslint-disable-line react-hooks/exhaustive-deps
+  const preview = useMemo(() => (ordered.length ? generatePlan({ types: ordered, daysPerWeek: days, level, warmup, stretch, minutes, history: completedHistory }) : {}), [ordered.join(), days, level, warmup, stretch, minutes, completedHistory]) // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = useMemo(() => (ordered.length ? planSummary(preview, { types: ordered, level }) : null), [preview, level]) // eslint-disable-line react-hooks/exhaustive-deps
   const firstWeek = Object.entries(preview).slice(0, 7)
   const toggle = (v) => setTypes((ts) => (ts.includes(v) ? ts.filter((x) => x !== v) : [...ts, v]))
   const styleTitle = (list, v) => list.find((o) => o.value === v)?.label
@@ -200,7 +229,7 @@ function AutoPlanModal({ onClose }) {
       title={<span className="inline-flex items-center gap-2"><WandSparkles className="h-5 w-5 text-emerald-300" aria-hidden="true" />Auto-Plan Generator</span>}
       footer={<Button className="w-full" icon={WandSparkles} onClick={generate} disabled={!ordered.length}>{ordered.length ? 'Generate 4-Week Plan' : 'Pick at least 1 workout type'}</Button>}
     >
-      <p className="text-sm text-slate-400">Fills the next 28 days with a rotation of workouts plus recovery days. Anything not yet completed in that range is replaced.</p>
+      <p className="text-sm text-slate-400">Fills the next 28 days with workouts for your level, spaced so muscles recover, getting harder each week. Anything not yet completed in that range is replaced.</p>
       <div className="mt-5 flex flex-col gap-4">
         <div>
           <p className="mb-1.5 text-xs font-medium text-slate-400">Workout types <span className="text-slate-500">· pick 1 or more, they rotate evenly</span></p>
@@ -280,6 +309,8 @@ function AutoPlanModal({ onClose }) {
           )
         })}
       </ul>
+      {summary && <PlanCheck summary={summary} />}
+      <Research className="mt-4" />
     </Modal>
   )
 }

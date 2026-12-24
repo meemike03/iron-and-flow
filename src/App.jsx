@@ -48,6 +48,7 @@ function Shell() {
   const [tab, setTab] = useState('dashboard')
   const [tabParams, setTabParams] = useState({})
   const [detailId, setDetailId] = useState(null)
+  const [detailPlan, setDetailPlan] = useState(null) // the calendar entry the detail was opened from, if any
   const [scheduleState, setScheduleState] = useState(null) // { workoutId, date }
   const [player, setPlayer] = useState(null) // { workoutId, scheduledEntryId, key }
   const [toastMsg, setToastMsg] = useState(null)
@@ -77,12 +78,12 @@ function Shell() {
 
   const startWorkout = useCallback((workoutId, opts = {}) => {
     setDetailId(null)
-    setPlayer({ workoutId, workout: opts.workout || null, autostart: !!opts.autostart, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, minutes: opts.minutes || null, key: Date.now() })
+    setPlayer({ workoutId, workout: opts.workout || null, autostart: !!opts.autostart, scheduledEntryId: opts.scheduledEntryId || null, warmup: opts.warmup, stretch: opts.stretch, minutes: opts.minutes || null, plan: opts.plan || null, key: Date.now() })
   }, [])
 
   const ui = {
     tab, tabParams, goTo, toast, startWorkout,
-    openDetail: setDetailId,
+    openDetail: (id, plan = null) => { setDetailId(id); setDetailPlan(plan) },
     openSchedule: (workoutId, date) => setScheduleState({ workoutId, date }),
     openProfile: () => setProfileOpen(true),
     openSettings: () => setSettingsOpen(true),
@@ -175,7 +176,7 @@ function Shell() {
           </div>
         </nav>
 
-        <WorkoutDetail workoutId={detailId} onClose={() => setDetailId(null)} />
+        <WorkoutDetail workoutId={detailId} plan={detailPlan} onClose={() => setDetailId(null)} />
         <ScheduleModal state={scheduleState} onClose={() => setScheduleState(null)} />
         {profileOpen && <ProfileModal open onClose={() => setProfileOpen(false)} />}
         {settingsOpen === true && <SettingsModal onClose={() => setSettingsOpen(false)} />}
