@@ -10,6 +10,7 @@ import { addDays, dateKey, estimateMinutes, formatClock, prettyDate, todayKey } 
 import { Button, CategoryBadge, Card, SectionTitle, Segmented } from '../components/ui'
 import RecoveryMap from '../components/RecoveryMap'
 import QuickGen from '../components/QuickGen'
+import { plannedWorkout } from '../lib/planner'
 import { RatingNudge } from '../components/Player'
 
 function greeting() {
@@ -30,7 +31,8 @@ function Hero() {
 
   if (planned.length) {
     const entry = planned[0]
-    const w = getWorkout(entry.workoutId)
+    const base = getWorkout(entry.workoutId)
+    const w = plannedWorkout(entry, base, getWorkout)
     const warmup = entry.warmup || profile.warmupStyle || 'regular'
     const stretch = entry.stretch || profile.stretchStyle || 'regular'
     const recovery = ['Warmup', 'Stretch'].includes(w.category)
@@ -44,8 +46,8 @@ function Hero() {
           <span className="inline-flex items-center gap-1"><ListChecks className="h-4 w-4" aria-hidden="true" />{w.exercises.length} exercises</span>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id, warmup, stretch, minutes: entry.minutes })}>Start Workout</Button>
-          <Button size="lg" variant="ghost" onClick={() => openDetail(w.id)}>Details</Button>
+          <Button size="lg" icon={Play} onClick={() => startWorkout(w.id, { scheduledEntryId: entry.id, warmup, stretch, minutes: entry.minutes, plan: entry })}>Start Workout</Button>
+          <Button size="lg" variant="ghost" onClick={() => openDetail(w.id, entry)}>Details</Button>
         </div>
         {!recovery && (
           <div className="mt-4 grid gap-2 sm:grid-cols-2 sm:gap-4">

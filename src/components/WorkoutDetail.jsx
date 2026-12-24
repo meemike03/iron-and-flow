@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CalendarPlus, Clock, Dumbbell, ListChecks, Pencil, Play, Timer, Trash2 } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
+import { plannedWorkout } from '../lib/planner'
 import { estimateMinutes, resolveItem, targetLabel, workoutEquipment } from '../lib/utils'
 import { Button, CategoryBadge, DifficultyTag, Modal } from './ui'
 
@@ -37,14 +38,16 @@ export function ExerciseList({ items, numbered = true }) {
   )
 }
 
-export default function WorkoutDetail({ workoutId, onClose }) {
+export default function WorkoutDetail({ workoutId, plan, onClose }) {
   const { getWorkout, deleteCustomWorkout } = useAppData()
   const { startWorkout, openSchedule, goTo, toast } = useUI()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const workout = workoutId ? getWorkout(workoutId) : null
+  const workout = workoutId ? plannedWorkout(plan, getWorkout(workoutId), getWorkout) : null
   const close = () => { setConfirmDelete(false); onClose() }
   if (!workout) return null
 
+  // A session opened from the calendar shows (and starts) the version planned for that day.
+  const fromPlan = !!plan?.week
   const warmup = workout.warmupId ? getWorkout(workout.warmupId) : null
   const cooldown = workout.cooldownId ? getWorkout(workout.cooldownId) : null
   const minutes = estimateMinutes(workout, getWorkout)
@@ -63,11 +66,12 @@ export default function WorkoutDetail({ workoutId, onClose }) {
       }
       footer={
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button className="flex-1" icon={Play} onClick={() => { close(); startWorkout(workout.id) }}>Start Workout</Button>
-          <Button className="flex-1" variant="secondary" icon={CalendarPlus} onClick={() => { close(); openSchedule(workout.id) }}>Schedule on Calendar</Button>
+          <Button className="sm:flex-1" icon={Play} onClick={() => { close(); startWorkout(workout.id, fromPlan ? { scheduledEntryId: plan.id, warmup: plan.warmup, stretch: plan.stretch, minutes: plan.minutes, plan } : {}) }}>Start Workout</Button>
+          <Button className="sm:flex-1" variant="secondary" icon={CalendarPlus} onClick={() => { close(); openSchedule(workout.id) }}>Schedule on Calendar</Button>
         </div>
       }
     >
+      {fromPlan && <p className="mb-2 text-sm font-semibold text-emerald-300">Week {plan.week} of 4 · {plan.level}</p>}
       {workout.description && <p className="text-sm text-slate-300">{workout.description}</p>}
       <div className="mt-4 grid grid-cols-3 gap-2">
         {[

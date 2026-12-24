@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Check, Clock, Flame, Play, Shuffle, Snowflake } from 'lucide-react'
+import { Check, Clock, Flame, HeartPulse, Play, Shuffle, Snowflake } from 'lucide-react'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { useLocalStorage, isPlainObject } from '../hooks/useLocalStorage'
 import { DURATIONS, EQUIPMENT_OPTIONS, FOCUS_OPTIONS, generateQuick } from '../lib/quickgen'
 import { estimateMinutes, resolveItem, targetLabel } from '../lib/utils'
 import { unlockAudio } from '../lib/sound'
+import { effortCue } from '../lib/science'
+import Research from './Research'
 import { Button, Modal, Segmented } from './ui'
 
 const DEFAULTS = { minutes: 30, equipment: ['None'], focus: 'Full Body', warmup: 'regular', stretch: 'regular' }
@@ -27,7 +29,7 @@ function Pill({ active, onClick, children, check = false }) {
 }
 
 export default function QuickGen({ onClose }) {
-  const { getWorkout, profile } = useAppData()
+  const { getWorkout, profile, completedHistory } = useAppData()
   const { startWorkout } = useUI()
   const [stored, setStored] = useLocalStorage('quickGen', DEFAULTS, isPlainObject)
   const opts = { ...DEFAULTS, ...stored }
@@ -35,9 +37,9 @@ export default function QuickGen({ onClose }) {
   const [seed, setSeed] = useState(0)
 
   const workout = useMemo(
-    () => generateQuick({ ...opts, level: profile.level, lookup: getWorkout }),
+    () => generateQuick({ ...opts, level: profile.level, history: completedHistory, lookup: getWorkout }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [opts.minutes, opts.focus, opts.warmup, opts.stretch, opts.equipment.join(','), profile.level, getWorkout, seed],
+    [opts.minutes, opts.focus, opts.warmup, opts.stretch, opts.equipment.join(','), profile.level, completedHistory, getWorkout, seed],
   )
   const total = estimateMinutes(workout, getWorkout)
   const heavyExtras = (opts.warmup !== 'none' || opts.stretch !== 'none') && workout.extraMinutes >= opts.minutes * 0.4
@@ -102,10 +104,15 @@ export default function QuickGen({ onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-bold">{workout.title}</p>
-            <p className="mt-0.5 text-xs text-slate-400">{workout.exercises.length} exercises{workout.extraMinutes ? ` · includes ~${workout.extraMinutes} min warmup/stretch` : ''}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{profile.level} · {workout.exercises.length} exercises{workout.extraMinutes ? ` · includes ~${workout.extraMinutes} min warmup/stretch` : ''}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-sm font-bold text-emerald-300"><Clock className="h-4 w-4" aria-hidden="true" />~{total} min</span>
         </div>
+        {workout.recoveryNote && (
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-200 ring-1 ring-inset ring-amber-400/30">
+            <HeartPulse className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{workout.recoveryNote}
+          </p>
+        )}
         <ol className="mt-3 flex flex-col divide-y divide-white/5">
           {workout.exercises.map((raw, i) => {
             const r = resolveItem(raw)
@@ -117,8 +124,10 @@ export default function QuickGen({ onClose }) {
             )
           })}
         </ol>
+        <p className="mt-2 text-xs text-slate-400">{effortCue(profile.level, workout)}</p>
         {heavyExtras && <p className="mt-2 text-xs text-amber-300">Warmup and stretch take a good chunk of {opts.minutes} min. Turn them off for {opts.minutes} full minutes of work.</p>}
       </div>
+      <Research className="mt-4" />
     </Modal>
   )
 }
