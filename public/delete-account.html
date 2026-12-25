@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your account · Iron &amp; Flow</title>
+<style>body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px;background:#020617;color:#e2e8f0}h1,h2{color:#fff}a{color:#34d399}label{display:block;font-weight:600;margin-bottom:6px}input[type=email]{box-sizing:border-box;width:100%;height:48px;padding:0 12px;font:inherit;color:#fff;background:#1e293b;border:1px solid #475569;border-radius:12px}button{margin-top:12px;width:100%;height:48px;font:inherit;font-weight:700;color:#020617;background:#34d399;border:0;border-radius:12px;cursor:pointer}button:disabled{opacity:.6}:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}</style></head>
+<body>
+<h1>Delete your Iron &amp; Flow account</h1>
+<h2>Do it yourself, right away</h2>
+<p>You don't need the Android app for this. Any web browser works.</p>
+<ol>
+<li>Open <a href="https://ironandflow.vercel.app/">ironandflow.vercel.app</a> and log in.</li>
+<li>Tap your profile picture or initial at the top right.</li>
+<li>Under <b>Account &amp; sync</b>, tap <b>Delete account</b>, then <b>Delete forever</b>.</li>
+</ol>
+<h2>Or ask us to delete it</h2>
+<p>If you can't log in, send us the email address on your account. We'll write to that address to confirm it's yours, then delete the account.</p>
+<form id="ask">
+<label for="email">Your account's email address</label>
+<input id="email" name="email" type="email" autocomplete="email" required>
+<button type="submit">Request deletion</button>
+<p id="msg" role="status"></p>
+</form>
+<h2>What gets deleted</h2>
+<p>Your login and email address, profile, workout history, calendar, custom workouts, personal records and exercise notes. It can't be undone. Feedback messages you sent us by email are separate. Mention them in a feedback message if you want those removed too.</p>
+<p>To erase your training data but keep your login, use <b>Reset all data</b> in your profile instead.</p>
+<p><a href="./privacy.html">Privacy policy</a> · <a href="./">Back to Iron &amp; Flow</a></p>
+<script>
+document.getElementById('ask').addEventListener('submit', function (e) {
+  e.preventDefault()
+  var form = e.target, button = form.querySelector('button'), msg = document.getElementById('msg')
+  var email = form.email.value.trim()
+  button.disabled = true
+  msg.textContent = 'Sending…'
+  fetch('https://formsubmit.co/ajax/mike.kv3@gmail.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ _subject: 'IRON & FLOW: account deletion request', _captcha: 'false', 'Account email': email, _replyto: email }),
+  }).then(function (r) { return r.json().then(function (d) { if (!r.ok || String(d.success) === 'false') throw new Error() }) })
+    .then(function () { msg.textContent = "Request sent. We'll email you to confirm before deleting anything."; form.reset() })
+    .catch(function () { msg.textContent = "That didn't send. Check your connection and try again, or delete it yourself with the steps above." })
+    .then(function () { button.disabled = false })
+})
+</script>
+</body></html>

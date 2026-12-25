@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ironandflow",
+      "sha256_cert_fingerprints": [
+        "A0:DA:BE:16:FA:5C:BA:E3:29:B8:E7:3C:68:F3:9E:91:FA:DC:DA:C6:A7:78:16:EA:FA:46:D9:41:76:3D:6C:47"
+      ]
+    }
+  }
+]

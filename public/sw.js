@@ -1,5 +1,5 @@
 // IRON & FLOW service worker: lets the installed app open offline.
-const CACHE = 'ironflow-v21'
+const CACHE = 'ironflow-v22'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png']
 
 self.addEventListener('install', (e) => {
@@ -19,8 +19,12 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then((res) => {
-        const copy = res.clone()
-        caches.open(CACHE).then((c) => c.put('./index.html', copy))
+        // Only the app itself is the offline page, not the privacy or delete-account pages.
+        const path = new URL(req.url).pathname
+        if (res.ok && (path.endsWith('/') || path.endsWith('/index.html'))) {
+          const copy = res.clone()
+          caches.open(CACHE).then((c) => c.put('./index.html', copy))
+        }
         return res
       }).catch(() => caches.match('./index.html')),
     )

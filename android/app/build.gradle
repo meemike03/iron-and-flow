@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The upload key stays out of this public repo. Pass its location and password when building a release:
+//   IRONFLOW_KEYSTORE=/path/upload-key.jks IRONFLOW_KEYSTORE_PASSWORD=... ./gradlew bundleRelease
+def keystorePath = System.getenv('IRONFLOW_KEYSTORE')
+
+android {
+    namespace = 'app.vercel.ironandflow'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'app.vercel.ironandflow'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1 // must go up by one for every upload to Google Play
+        versionName = '1.0'
+    }
+
+    signingConfigs {
+        if (keystorePath) {
+            upload {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv('IRONFLOW_KEYSTORE_PASSWORD')
+                keyAlias = 'upload'
+                keyPassword = System.getenv('IRONFLOW_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keystorePath) signingConfig = signingConfigs.upload
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

@@ -165,7 +165,10 @@ export default function SettingsModal({ onClose }) {
           <p className="mt-2 text-xs text-slate-500">Importing replaces the data on this device.</p>
           {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
         </div>
-        <p className="pt-4 text-center text-sm"><PrivacyLink /></p>
+        <div className="pt-4 text-center">
+          <p className="text-xs text-slate-400">Iron &amp; Flow gives general fitness guidance, not medical advice. Check with a doctor before starting a new program, and stop if something hurts.</p>
+          <p className="mt-3 text-sm"><PrivacyLink /></p>
+        </div>
       </div>
       {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </Modal>
