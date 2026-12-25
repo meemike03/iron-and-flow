@@ -43,3 +43,24 @@ appId: app.vercel.ironandflow
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: 5-reminders
+- tapOn: "Close"
+- tapOn: "Home"
+- tapOn: "Quick Generator[\\s\\S]*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 6-quick-generator
+- tapOn: "Close"
+- tapOn: "Start Workout"
+- tapOn: "Off"
+- tapOn: "Let's go"
+- tapOn: "Complete set 1"
+- extendedWaitUntil:
+    visible: "Next: .*"
+    timeout: 5000
+- takeScreenshot: 7-rest-timer
+# Leave the app: iOS has to announce the end of the rest.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "[\\s\\S]*Rest is over[\\s\\S]*"
+    timeout: 150000
+- takeScreenshot: 8-rest-alert

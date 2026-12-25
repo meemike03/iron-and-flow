@@ -48,6 +48,8 @@ function ProfileFields({ draft, setDraft }) {
           id="profile-name"
           value={draft.name}
           onChange={(e) => set('name')(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          enterKeyHint="done"
           placeholder="What should we call you?"
           maxLength={30}
           autoComplete="given-name"
