@@ -46,6 +46,11 @@ if (recovery) {
       <App />
     </StrictMode>,
   ))
+  // Send any feedback that couldn't go out earlier.
+  import('./lib/feedback.js').then(({ flushFeedback }) => {
+    flushFeedback()
+    window.addEventListener('online', flushFeedback)
+  }).catch(() => {})
 }
 
 // Offline support when installed to the home screen. Skipped where service workers aren't allowed.
