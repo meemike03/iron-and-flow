@@ -44,6 +44,9 @@ jobs:
           unzip -q maestro.zip
           export MAESTRO_CLI_NO_ANALYTICS=1
           maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/smoke.yaml
+      - name: Rest alert
+        if: always()
+        run: maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/rest-alert.yaml
       - name: Collect screenshots
         if: always()
         run: |

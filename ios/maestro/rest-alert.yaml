@@ -1,0 +1,31 @@
+# Starts a workout, rests, leaves the app, and waits for iOS to say the rest is over.
+appId: app.vercel.ironandflow
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible: "Let's go"
+    timeout: 60000
+- tapOn: "Let's go"
+- extendedWaitUntil:
+    visible: "Start Workout"
+    timeout: 15000
+- tapOn: "Start Workout"
+- tapOn: "Off"
+- tapOn: "Let's go"
+- tapOn: "Complete set 1"
+- takeScreenshot: 7-asking
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Next: .*"
+    timeout: 5000
+- takeScreenshot: 7-rest-timer
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "[\\s\\S]*Rest is over[\\s\\S]*"
+    timeout: 150000
+- takeScreenshot: 8-rest-alert
