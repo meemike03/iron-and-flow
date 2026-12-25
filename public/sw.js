@@ -1,5 +1,5 @@
 // IRON & FLOW service worker: lets the installed app open offline.
-const CACHE = 'ironflow-v20'
+const CACHE = 'ironflow-v21'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png']
 
 self.addEventListener('install', (e) => {

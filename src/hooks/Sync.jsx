@@ -1,17 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY, isStandalone, takeHandoff } from '../lib/supabase'
+import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY, isStandalone, requestPasswordReset, takeHandoff } from '../lib/supabase'
 
 const APP_URL = window.location.origin + window.location.pathname
-import { mergeData } from '../lib/merge'
-import { useAppData } from './AppData'
+import { mergeForUser } from '../lib/merge'
+import { getOwner, setOwner } from '../lib/owner'
+import { EMPTY_SNAPSHOT, useAppData } from './AppData'
 
 const SyncContext = createContext(null)
 const HANDOFF_KEY = 'ironflow:handoff'
 
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 export function SyncProvider({ children }) {
-  const { snapshot, applySnapshot } = useAppData()
+  const { snapshot, applySnapshot, resetAll } = useAppData()
   const [user, setUser] = useState(null)
   const [status, setStatus] = useState(cloudEnabled ? 'idle' : 'off') // off | idle | syncing | error
   const [lastSynced, setLastSynced] = useState(null)
@@ -21,21 +23,23 @@ export function SyncProvider({ children }) {
   const again = useRef(false)
   const ready = useRef(false)
   const timer = useRef(null)
+  const leaving = useRef(false) // logging out or deleting the account: no more syncing
 
   useEffect(() => { snapRef.current = snapshot }, [snapshot])
 
-  // Pull the cloud copy, merge it with this device, write the result back.
+  // Pull the cloud copy, merge it with this device, write the result back. Resolves to true once both match.
   const syncNow = useCallback(async () => {
-    if (!supabase || !user) return
-    if (busy.current) { again.current = true; return }
+    if (!supabase || !user || leaving.current) return false
+    if (busy.current) { again.current = true; return false }
     busy.current = true
     setStatus('syncing')
     try {
       const { data: row, error: readErr } = await supabase.from('user_data').select('data').eq('user_id', user.id).maybeSingle()
       if (readErr) throw readErr
       const local = snapRef.current
-      const merged = mergeData(local, row?.data || {})
+      const merged = mergeForUser({ local, remote: row?.data, owner: getOwner(), userId: user.id, empty: EMPTY_SNAPSHOT })
       if (!same(merged, local)) applySnapshot(merged)
+      setOwner(user.id)
       if (!row || !same(merged, row.data)) {
         const { error: writeErr } = await supabase.from('user_data').upsert({ user_id: user.id, data: merged, updated_at: new Date().toISOString() })
         if (writeErr) throw writeErr
@@ -44,9 +48,11 @@ export function SyncProvider({ children }) {
       setLastSynced(new Date())
       setError(null)
       setStatus('idle')
+      return true
     } catch (e) {
       setError(navigator.onLine === false ? 'You\'re offline. Changes will sync when you reconnect.' : e.message || 'Sync failed')
       setStatus('error')
+      return false
     } finally {
       busy.current = false
       if (again.current) { again.current = false; setTimeout(() => syncNow(), 300) }
@@ -102,8 +108,10 @@ export function SyncProvider({ children }) {
   }, [])
 
   const resetPassword = useCallback(async (email) => {
-    const { error: e } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: APP_URL })
-    return e ? { error: e.message } : {}
+    const res = await requestPasswordReset(email, APP_URL)
+    // Supabase's built-in mailer only writes to the project's own team, so be straight about it.
+    if (/not authorized|rate limit/i.test(res.error || '')) return { error: "We couldn't send the email right now. Please try again later, or use Send feedback in Settings and we'll help." }
+    return res
   }, [])
 
   // Which social logins are switched on in Supabase (so we never show a dead button).
@@ -153,13 +161,40 @@ export function SyncProvider({ children }) {
     if (/[?&](handoff|code)=/.test(window.location.search)) window.history.replaceState(null, '', window.location.pathname + window.location.hash)
   }, [user])
 
-  const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
-    setLastSynced(null)
-    setStatus('idle')
-  }, [])
+  // Stops syncing, runs `end`, then empties this device so the next person here starts clean.
+  const leave = useCallback(async (end) => {
+    leaving.current = true
+    clearTimeout(timer.current)
+    while (busy.current) await wait(100)
+    const e = await end()
+    if (!e) {
+      setUser(null)
+      setLastSynced(null)
+      setError(null)
+      setStatus('idle')
+      resetAll()
+    }
+    leaving.current = false
+    return e ? { error: e.message || 'Something went wrong. Try again.' } : {}
+  }, [resetAll])
 
-  const value = { enabled: cloudEnabled, user, status, lastSynced, error, syncNow, signUp, signIn, signOut, resetPassword, providers, signInWith }
+  // Logging out clears this device, so save to the cloud first. `force` skips that when saving keeps failing.
+  const signOut = useCallback(async ({ force = false } = {}) => {
+    if (!force) {
+      while (busy.current) await wait(100)
+      if (!(await syncNow())) return { unsaved: true }
+    }
+    return leave(async () => (await supabase.auth.signOut({ scope: 'local' })).error)
+  }, [syncNow, leave])
+
+  const deleteAccount = useCallback(() => leave(async () => {
+    const { error: e } = await supabase.rpc('delete_my_account')
+    if (e) return { message: "We couldn't delete your account, and nothing was removed. Check your connection and try again." }
+    await supabase.auth.signOut({ scope: 'local' }) // the account is gone, so only the saved login is left to clear
+    return null
+  }), [leave])
+
+  const value = { enabled: cloudEnabled, user, status, lastSynced, error, syncNow, signUp, signIn, signOut, deleteAccount, resetPassword, providers, signInWith }
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>
 }
 

@@ -5,6 +5,7 @@ import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { Button, Modal, Segmented } from './ui'
 import FeedbackModal from './Feedback'
+import { PrivacyLink } from './Account'
 
 function Row({ icon: Icon, title, sub, children, stacked = false }) {
   if (stacked) {
@@ -164,6 +165,7 @@ export default function SettingsModal({ onClose }) {
           <p className="mt-2 text-xs text-slate-500">Importing replaces the data on this device.</p>
           {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
         </div>
+        <p className="pt-4 text-center text-sm"><PrivacyLink /></p>
       </div>
       {feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
     </Modal>

@@ -3,6 +3,8 @@ import { BUILT_IN_WORKOUTS } from '../data/workouts'
 import { useLocalStorage, isArray, isPlainObject } from './useLocalStorage'
 import { addDays, dateKey, parseKey, startOfWeek, todayKey, uid } from '../lib/utils'
 import { updateRecords } from '../lib/pro'
+import { clearSession } from '../lib/session'
+import { setOwner } from '../lib/owner'
 
 const AppDataContext = createContext(null)
 
@@ -12,6 +14,10 @@ const isSchedule = (v) => isPlainObject(v) && Object.values(v).every(isArray)
 const isWorkoutList = (v) => isArray(v) && v.every((w) => isPlainObject(w) && w.id && isArray(w.exercises))
 const isHistory = (v) => isArray(v) && v.every((h) => isPlainObject(h) && h.date)
 export const DEFAULT_PROFILE = { name: '', goal: 'Balanced', level: 'Beginner', daysPerWeek: 4, unit: 'lb', theme: 'dark', warmupStyle: 'regular', stretchStyle: 'regular', planTypes: null, onboarded: false }
+export const EMPTY_SNAPSHOT = {
+  profile: DEFAULT_PROFILE, scheduledWorkouts: {}, completedHistory: [], customWorkouts: [], userStreak: EMPTY_STREAK,
+  deletedIds: [], resetAt: 0, personalRecords: {}, exerciseNotes: {},
+}
 const isProfile = (v) => isPlainObject(v) && typeof v.name === 'string'
 
 export function AppDataProvider({ children }) {
@@ -22,6 +28,7 @@ export function AppDataProvider({ children }) {
   const [userStreak, setStreak] = useLocalStorage('userStreak', EMPTY_STREAK, isStreak)
   const [storedProfile, setProfile] = useLocalStorage('profile', DEFAULT_PROFILE, isProfile)
   const [deletedIds, setDeletedIds] = useLocalStorage('deletedIds', [], isArray)
+  const [resetAt, setResetAt] = useLocalStorage('resetAt', 0, Number.isFinite) // last "Reset all data" while logged in
   const [personalRecords, setRecords] = useLocalStorage('personalRecords', {}, isPlainObject)
   const [muted, setMuted] = useLocalStorage('muted', false, (v) => typeof v === 'boolean')
   // Sticky per-exercise notes: { [exerciseKey]: { text, updatedAt } }. Empty text = deleted (kept so sync doesn't resurrect it).
@@ -56,14 +63,10 @@ export function AppDataProvider({ children }) {
     return null
   }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setRecords, setNotes])
 
-  const resetAll = useCallback(() => {
-    setProfile(DEFAULT_PROFILE); setScheduledRaw({}); setHistory([]); setCustom([]); setStreak(EMPTY_STREAK); setDeletedIds([]); setRecords({}); setNotes({})
-  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds, setRecords, setNotes])
-
   // ---------- Cloud sync helpers ----------
   const snapshot = useMemo(() => ({
-    profile: storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, personalRecords, exerciseNotes,
-  }), [storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, personalRecords, exerciseNotes])
+    profile: storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, resetAt, personalRecords, exerciseNotes,
+  }), [storedProfile, scheduledWorkouts, completedHistory, customWorkouts, userStreak, deletedIds, resetAt, personalRecords, exerciseNotes])
 
   const applySnapshot = useCallback((d) => {
     if (isProfile(d.profile)) setProfile({ ...DEFAULT_PROFILE, ...d.profile })
@@ -72,9 +75,17 @@ export function AppDataProvider({ children }) {
     if (isWorkoutList(d.customWorkouts)) setCustom(d.customWorkouts)
     if (isStreak(d.userStreak)) setStreak(d.userStreak)
     if (isArray(d.deletedIds)) setDeletedIds(d.deletedIds)
+    if (Number.isFinite(d.resetAt)) setResetAt(d.resetAt)
     if (isPlainObject(d.personalRecords)) setRecords(d.personalRecords)
     if (isPlainObject(d.exerciseNotes)) setNotes(d.exerciseNotes)
-  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds, setRecords, setNotes])
+  }, [setProfile, setScheduledRaw, setHistory, setCustom, setStreak, setDeletedIds, setResetAt, setRecords, setNotes])
+
+  // Empties this device. `everywhere` also tells the next sync to drop the cloud copy and other devices' older data.
+  const resetAll = useCallback(({ everywhere = false } = {}) => {
+    clearSession()
+    if (!everywhere) setOwner(null)
+    applySnapshot({ ...EMPTY_SNAPSHOT, resetAt: everywhere ? Math.max(Date.now(), resetAt + 1) : 0 })
+  }, [applySnapshot, resetAt])
 
   // Records removed entry ids so a sync with another device doesn't bring them back.
   const setScheduled = useCallback((updater) => {
