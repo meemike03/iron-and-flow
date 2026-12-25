@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cloud, CloudOff, LogOut, RefreshCw } from 'lucide-react'
+import { Cloud, CloudOff, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useSync } from '../hooks/Sync'
 import { Button, Segmented } from './ui'
 
@@ -10,6 +10,10 @@ function ago(d) {
   if (s < 60) return `${s}s ago`
   const m = Math.round(s / 60)
   return m < 60 ? `${m} min ago` : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
+export function PrivacyLink({ className = '' }) {
+  return <a href="./privacy.html" target="_blank" rel="noreferrer" className={`font-semibold text-cyan-300 hover:text-cyan-200 ${className}`}>Privacy policy</a>
 }
 
 const input = 'h-12 w-full rounded-xl bg-slate-800 px-3 text-base text-white ring-1 ring-inset ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400'
@@ -68,14 +72,28 @@ export function AccountForm({ initialMode = 'signup', onDone }) {
       {msg && <p className={`text-sm ${msg.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{msg.text}</p>}
       <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}</Button>
       {mode === 'login' && <button type="button" onClick={forgot} className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">Forgot password?</button>}
+      {mode === 'signup' && <p className="text-center text-xs text-slate-400">We only use your email to sign you in. <PrivacyLink /></p>}
     </form>
   )
 }
 
-export function AccountPanel() {
+/** `onLeft` runs after logging out or deleting the account, when this device has been emptied. */
+export function AccountPanel({ onLeft }) {
   const sync = useSync()
+  const [asking, setAsking] = useState(null) // 'unsaved' | 'delete'
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(null)
   if (!sync?.enabled) return null
-  const { user, status, lastSynced, error, syncNow, signOut } = sync
+  const { user, status, lastSynced, error, syncNow, signOut, deleteAccount } = sync
+  const run = async (action) => {
+    setBusy(true)
+    setProblem(null)
+    const res = await action()
+    setBusy(false)
+    setAsking(res.unsaved ? 'unsaved' : null)
+    if (res.error) setProblem(res.error)
+    else if (!res.unsaved) onLeft?.()
+  }
 
   if (!user) {
     return (
@@ -98,9 +116,31 @@ export function AccountPanel() {
         {status === 'syncing' ? 'Syncing…' : status === 'error' ? error : `Synced ${ago(lastSynced)}`}
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button size="sm" variant="secondary" icon={RefreshCw} disabled={status === 'syncing'} onClick={syncNow}>Sync now</Button>
-        <Button size="sm" variant="ghost" icon={LogOut} onClick={signOut}>Log out</Button>
+        <Button size="sm" variant="secondary" icon={RefreshCw} disabled={busy || status === 'syncing'} onClick={syncNow}>Sync now</Button>
+        <Button size="sm" variant="ghost" icon={LogOut} disabled={busy} onClick={() => run(() => signOut())}>Log out</Button>
       </div>
+      <p className="mt-2 text-xs text-slate-400">Logging out removes your data from this device. It stays saved in your account.</p>
+      {problem && <p role="alert" className="mt-2 text-sm text-rose-300">{problem}</p>}
+      {asking === 'unsaved' && (
+        <div className="mt-3 rounded-xl bg-amber-400/10 p-3 ring-1 ring-amber-400/30">
+          <p className="text-sm text-amber-200">We couldn't save your latest changes to your account. If you log out now, they'll be lost.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setAsking(null)}>Stay logged in</Button>
+            <Button size="sm" variant="danger" disabled={busy} onClick={() => run(() => signOut({ force: true }))}>Log out anyway</Button>
+          </div>
+        </div>
+      )}
+      {asking === 'delete' ? (
+        <div className="mt-3 rounded-xl bg-rose-500/10 p-3 ring-1 ring-rose-500/30">
+          <p className="text-sm text-rose-200">This permanently deletes your account, history, plan and custom workouts. It can't be undone.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setAsking(null)}>Keep my account</Button>
+            <Button size="sm" variant="danger" disabled={busy} onClick={() => run(deleteAccount)}>{busy ? 'Deleting…' : 'Delete forever'}</Button>
+          </div>
+        </div>
+      ) : (
+        <Button size="sm" variant="ghost" icon={Trash2} disabled={busy} className="mt-2 w-full text-rose-300" onClick={() => { setProblem(null); setAsking('delete') }}>Delete account</Button>
+      )}
     </div>
   )
 }

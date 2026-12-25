@@ -36,7 +36,12 @@ function mergeNotes(a = {}, b = {}) {
 }
 
 /** `local` wins on ties for profile; lists are unioned. */
-export function mergeData(local = {}, remote = {}) {
+export function mergeData(localIn = {}, remoteIn = {}) {
+  // "Reset all data" stamps resetAt. The side that hasn't seen the newest reset is from before it, so it's dropped.
+  const localReset = localIn.resetAt || 0
+  const remoteReset = remoteIn.resetAt || 0
+  const local = localReset < remoteReset ? {} : localIn
+  const remote = remoteReset < localReset ? {} : remoteIn
   const deletedIds = [...new Set([...(local.deletedIds || []), ...(remote.deletedIds || [])])].slice(-3000)
   const gone = new Set(deletedIds)
   const keep = (x) => !gone.has(x.id)
@@ -45,7 +50,7 @@ export function mergeData(local = {}, remote = {}) {
   const lp = local.profile || {}
   const rp = remote.profile || {}
   let profile
-  if (rp.onboarded && !lp.onboarded) profile = rp
+  if (!local.profile || (rp.onboarded && !lp.onboarded)) profile = rp
   else if (lp.onboarded && !rp.onboarded) profile = lp
   else profile = (rp.updatedAt || 0) > (lp.updatedAt || 0) ? rp : lp
   const schedule = mergeSchedule(local.scheduledWorkouts, remote.scheduledWorkouts)
@@ -60,7 +65,18 @@ export function mergeData(local = {}, remote = {}) {
     customWorkouts: byId(local.customWorkouts, remote.customWorkouts).filter(keep),
     userStreak: mergeStreak(local.userStreak, remote.userStreak),
     deletedIds,
+    resetAt: Math.max(localReset, remoteReset),
     personalRecords: mergeRecords(local.personalRecords, remote.personalRecords),
     exerciseNotes: mergeNotes(local.exerciseNotes, remote.exerciseNotes),
   }
+}
+
+/**
+ * What this device should hold after `userId` syncs. `owner` is the account the local data belongs to.
+ * Another account's data is never merged; a guest's data joins the account they log in to.
+ */
+export function mergeForUser({ local, remote, owner, userId, empty }) {
+  if (owner && owner !== userId) return mergeData({ ...empty, resetAt: remote?.resetAt || 0 }, remote || {})
+  if (!owner) return mergeData({ ...local, resetAt: remote?.resetAt || 0 }, remote || {})
+  return mergeData(local, remote || {})
 }

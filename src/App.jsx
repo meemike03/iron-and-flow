@@ -16,6 +16,7 @@ import { useAppData } from './hooks/AppData'
 import { SyncProvider } from './hooks/Sync'
 import SettingsModal, { ThemeModal } from './components/Settings'
 import InstallBanner from './components/InstallBanner'
+import { readSession } from './lib/session'
 import { applyTheme, readTheme } from './lib/theme'
 
 const TABS = [
@@ -50,7 +51,11 @@ function Shell() {
   const [detailId, setDetailId] = useState(null)
   const [detailPlan, setDetailPlan] = useState(null) // the calendar entry the detail was opened from, if any
   const [scheduleState, setScheduleState] = useState(null) // { workoutId, date }
-  const [player, setPlayer] = useState(null) // { workoutId, scheduledEntryId, key }
+  // { workoutId, scheduledEntryId, key }. Starts with the workout that was in progress when the app last closed, if any.
+  const [player, setPlayer] = useState(() => {
+    const saved = readSession()
+    return saved && { workout: saved.workout, scheduledEntryId: saved.scheduledEntryId, resume: saved, key: 'resumed' }
+  })
   const [toastMsg, setToastMsg] = useState(null)
   const [profileOpen, setProfileOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -64,6 +69,8 @@ function Shell() {
     toastTimer.current = setTimeout(() => setToastMsg(null), 2600)
   }, [])
   useEffect(() => () => clearTimeout(toastTimer.current), [])
+  const resumed = !!player?.resume
+  useEffect(() => { if (resumed) toast('Picked up where you left off') }, [resumed, toast])
 
   const [theme, setThemeState] = useState(readTheme)
   useEffect(() => { applyTheme(theme) }, [theme])

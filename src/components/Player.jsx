@@ -14,6 +14,7 @@ import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerforman
 import { beep, chime, unlockAudio } from '../lib/sound'
 import { RATINGS, nudgeFor } from '../lib/rating'
 import { mainBudget, prescribe } from '../lib/prescribe'
+import { clearSession, saveSession } from '../lib/session'
 import { effortCue, joinWords, soreMuscles } from '../lib/science'
 
 const SECTION_META = {
@@ -183,6 +184,15 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
   const [confirmExit, setConfirmExit] = useState(false)
   const pendingAuto = useRef(false)
 
+  // A new exercise starts at its name, not at the set you just ticked.
+  const topRef = useRef(null)
+  const shownIndex = useRef(index)
+  useLayoutEffect(() => {
+    if (shownIndex.current === index) return
+    shownIndex.current = index
+    topRef.current?.parentElement?.scrollTo(0, 0)
+  }, [index])
+
   const totalSets = exercises.reduce((n, e) => n + e.sets.length, 0)
   const doneSets = exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
   const current = exercises[index]
@@ -316,7 +326,7 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
   const saveNote = () => { setExerciseNote(noteKey, noteEdit); setNoteEdit(null) }
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div ref={topRef} className="flex min-h-full flex-col">
       {/* Header */}
       <div className="sticky top-0 z-10 border-b border-white/10 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="flex items-center gap-2 px-3 py-2.5">
@@ -547,7 +557,7 @@ function SwapModal({ current, sessionIds, onPick, onClose }) {
 }
 
 // ---------------------------------------------------------------- Finish
-function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResume, onExit }) {
+function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onSaved, onResume, onExit }) {
   const { logWorkout, updateHistory, stats, profile, completedHistory, personalRecords } = useAppData()
   const { goTo } = useUI()
   const [saved, setSaved] = useState(null) // the history entry once logged
@@ -585,6 +595,7 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
       })),
     })
     setSaved(entry)
+    onSaved()
   }
 
   return (
@@ -682,23 +693,38 @@ function Finish({ workout, exercises, durationSeconds, scheduledEntryId, onResum
 }
 
 // ---------------------------------------------------------------- Player root
-export default function Player({ config, onExit }) {
+export default function Player({ config, onExit: close }) {
+  const { resume } = config
   const { getWorkout } = useAppData()
   const workout = useMemo(() => config.workout || getWorkout(config.workoutId), [getWorkout, config.workout, config.workoutId])
   // Generated workouts skip the pre-start screen and go straight into the session.
-  const [stage, setStage] = useState(config.autostart && workout ? 'active' : 'prestart')
+  const [stage, setStage] = useState(resume?.stage || (config.autostart && workout ? 'active' : 'prestart'))
   const [exercises, setExercises] = useState(() => {
+    if (resume) return resume.exercises
     if (!config.autostart || !workout) return []
     const warm = workout.warmupId ? getWorkout(workout.warmupId) : null
     const cool = workout.cooldownId ? getWorkout(workout.cooldownId) : null
     return buildExercises(sectionsFor(warm, workout, cool))
   })
-  const [startedAt, setStartedAt] = useState(() => (config.autostart ? Date.now() : 0))
-  const [duration, setDuration] = useState(0)
+  const [startedAt, setStartedAt] = useState(() => resume?.startedAt || (config.autostart ? Date.now() : 0))
+  const [duration, setDuration] = useState(resume?.duration || 0)
+  const [logged, setLogged] = useState(false)
+
+  // Keep the session on this device until it's logged or discarded, so a reload can pick it up again.
+  const scheduledEntryId = config.scheduledEntryId
+  useEffect(() => {
+    if (logged) clearSession()
+    else if (workout && stage !== 'prestart') saveSession({ stage, workout, scheduledEntryId, exercises, startedAt, duration })
+  }, [logged, workout, stage, scheduledEntryId, exercises, startedAt, duration])
+  const onExit = () => { clearSession(); close() }
+
+  // Each screen starts at the top instead of wherever the last one was scrolled to.
+  const scroller = useRef(null)
+  useLayoutEffect(() => { scroller.current?.scrollTo(0, 0) }, [stage, logged])
 
   if (!workout) return null
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-slate-950" role="dialog" aria-modal="true" aria-label={`${workout.title} player`}>
+    <div ref={scroller} className="fixed inset-0 z-[60] overflow-y-auto bg-slate-950" role="dialog" aria-modal="true" aria-label={`${workout.title} player`}>
       {stage === 'prestart' && (
         <PreStart workout={workout} config={config} onExit={onExit} onStart={(list) => { setExercises(list); setStartedAt(Date.now()); setStage('active') }} />
       )}
@@ -718,6 +744,7 @@ export default function Player({ config, onExit }) {
           exercises={exercises}
           durationSeconds={duration}
           scheduledEntryId={config.scheduledEntryId}
+          onSaved={() => setLogged(true)}
           onResume={() => setStage('active')}
           onExit={onExit}
         />

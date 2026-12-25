@@ -5,6 +5,9 @@ import './index.css'
 const params = new URLSearchParams(window.location.search)
 const handoff = params.get('handoff')
 const code = params.get('code')
+// Password reset links arrive as #access_token=…&type=recovery, or #error_code=otp_expired once used up.
+const hash = new URLSearchParams(window.location.hash.slice(1))
+const recovery = hash.get('type') === 'recovery' || hash.get('error_code') === 'otp_expired'
 const standalone = window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
 
 function SheetDone({ ok }) {
@@ -24,7 +27,13 @@ document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: 
 
 const root = createRoot(document.getElementById('root'))
 
-if (handoff && !standalone) {
+if (recovery) {
+  const tokens = hash.get('access_token') && hash.get('refresh_token')
+    ? { access_token: hash.get('access_token'), refresh_token: hash.get('refresh_token') }
+    : null
+  window.history.replaceState(null, '', window.location.pathname) // keep the one-time tokens out of the address bar
+  import('./components/ResetPassword.jsx').then(({ default: ResetPassword }) => root.render(<ResetPassword tokens={tokens} />))
+} else if (handoff && !standalone) {
   // We're in the Safari sheet that an installed app opened for Google sign-in.
   window.history.replaceState(null, '', window.location.pathname)
   import('./lib/supabase.js').then(({ putHandoff }) => (code ? putHandoff(handoff, code) : false))

@@ -102,7 +102,7 @@ export function Onboarding() {
         </div>
         <h1 className="mt-5 text-3xl font-black leading-tight">Welcome to IRON <span className="text-emerald-400">&amp;</span> FLOW</h1>
         <p className="mt-2 text-slate-400">Tell us a little about you and we'll set the app up around your training.</p>
-        {sync?.enabled && (
+        {sync?.enabled && !sync.user && (
           <div className="mt-6 rounded-2xl bg-slate-900 p-4 ring-1 ring-white/10">
             {loggingIn ? (
               <>
@@ -137,6 +137,7 @@ export function Onboarding() {
 export function ProfileModal({ open, onClose }) {
   const { profile, updateProfile, exportData, importData, resetAll, stats } = useAppData()
   const { toast } = useUI()
+  const signedIn = !!useSync()?.user
   const [draft, setDraft] = useState(profile)
   const [restoreText, setRestoreText] = useState('')
   const [showRestore, setShowRestore] = useState(false)
@@ -192,7 +193,7 @@ export function ProfileModal({ open, onClose }) {
           </div>
         ))}
       </div>
-      <div className="-mt-6 mb-6"><AccountPanel /></div>
+      <div className="-mt-6 mb-6"><AccountPanel onLeft={onClose} /></div>
       <ProfileFields draft={draft} setDraft={setDraft} />
 
       {!isStandalone() && (
@@ -204,7 +205,7 @@ export function ProfileModal({ open, onClose }) {
 
       <div className="mt-6 border-t border-white/10 pt-5">
         <h3 className="font-bold">Backup your data</h3>
-        <p className="mt-1 text-sm text-slate-400">Your workouts live on this device only. Save a backup to move them to a new phone or keep them safe.</p>
+        <p className="mt-1 text-sm text-slate-400">{signedIn ? 'Your workouts are saved to your account. You can also keep your own copy.' : 'Your workouts live on this device only. Save a backup to move them to a new phone or keep them safe.'}</p>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Button size="sm" variant="secondary" icon={Download} onClick={downloadBackup}>Save backup</Button>
           <Button size="sm" variant="secondary" icon={ClipboardCopy} onClick={copyBackup}>Copy backup</Button>
@@ -232,9 +233,9 @@ export function ProfileModal({ open, onClose }) {
       <div className="mt-6 border-t border-white/10 pt-5">
         {confirmReset ? (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-rose-200">This erases your profile, history, plan and custom workouts on this device.</p>
+            <p className="text-sm text-rose-200">This erases your profile, history, plan and custom workouts {signedIn ? 'on all your devices and in your account. Your login stays.' : 'on this device.'}</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button size="sm" variant="danger" onClick={() => { resetAll(); onClose() }}>Erase everything</Button>
+              <Button size="sm" variant="danger" onClick={() => { resetAll({ everywhere: signedIn }); onClose() }}>Erase everything</Button>
               <Button size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>Cancel</Button>
             </div>
           </div>
