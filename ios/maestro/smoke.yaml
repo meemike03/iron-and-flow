@@ -1,0 +1,45 @@
+# Walks through the iPhone app the way a new user would, and takes the App Store screenshots.
+appId: app.vercel.ironandflow
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "Welcome to.*"
+    timeout: 60000
+- takeScreenshot: 0-welcome
+- tapOn: "What should we call you?"
+- inputText: "Alex"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Let's go, Alex"
+- tapOn: "Let's go, Alex"
+- extendedWaitUntil:
+    visible: "Quick Generator.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 1-home
+- tapOn: "Calendar"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 2-calendar
+- tapOn: "Workouts"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 3-workouts
+- tapOn: "Timer"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 4-timer
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Workout reminders"
+    timeout: 5000
+- tapOn:
+    text: "On"
+    rightOf: "Workout reminders"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 5-reminders

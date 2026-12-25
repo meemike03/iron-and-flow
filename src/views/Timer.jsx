@@ -3,6 +3,7 @@ import { Flag, Minus, Pause, Play, Plus, RotateCcw, Timer as TimerIcon, Volume2,
 import { useAppData } from '../hooks/AppData'
 import { useLocalStorage, isPlainObject } from '../hooks/useLocalStorage'
 import { beep, chime, unlockAudio } from '../lib/sound'
+import { haptic } from '../lib/native'
 import { Button, Card, IconButton, Segmented } from '../components/ui'
 
 const MODES = [
@@ -154,6 +155,7 @@ export default function TimerView() {
     if (!running || mode === 'stopwatch' || !p) return
     if (phaseKey !== lastPhase.current) {
       if (lastPhase.current !== null && !mutedRef.current) chime()
+      if (lastPhase.current !== null) haptic('done')
       lastPhase.current = phaseKey
     }
     if (secLeft !== lastSec.current) {

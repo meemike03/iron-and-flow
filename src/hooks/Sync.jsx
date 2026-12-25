@@ -1,10 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { supabase, cloudEnabled, SUPABASE_URL, SUPABASE_ANON_KEY, isStandalone, requestPasswordReset, takeHandoff } from '../lib/supabase'
 
-const APP_URL = window.location.origin + window.location.pathname
 import { mergeForUser } from '../lib/merge'
 import { getOwner, setOwner } from '../lib/owner'
 import { EMPTY_SNAPSHOT, useAppData } from './AppData'
+import { WEB_URL, isNative } from '../lib/native'
+
+// Links in emails open in a browser, so the App Store app points them at the website.
+const APP_URL = isNative ? WEB_URL : window.location.origin + window.location.pathname
 
 const SyncContext = createContext(null)
 const HANDOFF_KEY = 'ironflow:handoff'
@@ -117,7 +120,8 @@ export function SyncProvider({ children }) {
   // Which social logins are switched on in Supabase (so we never show a dead button).
   const [providers, setProviders] = useState({})
   useEffect(() => {
-    if (!supabase) return
+    // The App Store app is email only: Apple wants a private login option next to any social login.
+    if (!supabase || isNative) return
     fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
       .then((r) => r.json())
       .then((s) => setProviders(s.external || {}))

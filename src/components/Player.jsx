@@ -7,11 +7,13 @@ import {
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { useCountdown, useElapsed } from '../hooks/useCountdown'
+import { useRestAlert } from '../hooks/useNative'
 import { stretchFor, warmupFor } from '../lib/planner'
 import { estimateMinutes, formatClock, resolveItem, targetLabel } from '../lib/utils'
 import { Button, CategoryBadge, IconButton, Modal, Segmented } from './ui'
 import { allTimeBests, describeSet, exerciseKey, findAlternatives, lastPerformance, sessionPRs, topSet } from '../lib/pro'
 import { beep, chime, unlockAudio } from '../lib/sound'
+import { haptic } from '../lib/native'
 import { RATINGS, nudgeFor } from '../lib/rating'
 import { mainBudget, prescribe } from '../lib/prescribe'
 import { clearSession, saveSession } from '../lib/session'
@@ -200,6 +202,7 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
 
   const timerDone = () => {
     try { navigator.vibrate?.(200) } catch { /* unsupported */ }
+    haptic('done')
     if (!muted) chime()
   }
   const work = useCountdown(() => {
@@ -210,6 +213,7 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
     timerDone()
     endRest()
   })
+  useRestAlert(rest, restInfo ? `Next: ${restInfo.nextName}` : 'Time for your next set')
 
   // Final 3, 2, 1 second ticks on any running timer.
   const tickSecond = rest.status === 'running' ? rest.remaining : work.status === 'running' ? work.remaining : 0
@@ -252,6 +256,7 @@ function Session({ workout, exercises, setExercises, startedAt, onFinish, onExit
     const updated = list.map((e, i) => (i !== exIdx ? e : { ...e, sets: e.sets.map((s, j) => (j === setIdx ? { ...s, done: !wasDone } : s)) }))
     setExercises(updated)
     if (wasDone) return // un-checking: no timers
+    haptic('tap')
 
     work.stop()
     const remainingHere = updated[exIdx].sets.some((s) => !s.done)

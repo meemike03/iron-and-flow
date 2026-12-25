@@ -1,0 +1,54 @@
+name: iPhone app
+
+on:
+  pull_request:
+    paths: ['ios/**', 'src/**', 'public/**', 'index.html', 'package-lock.json', 'capacitor.config.json', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Start an iPhone
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          UDID=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/App.app
+      - name: Use the app
+        run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o maestro.zip
+          unzip -q maestro.zip
+          mkdir -p shots && cd shots
+          MAESTRO_CLI_NO_ANALYTICS=1 ../maestro/bin/maestro --device "$UDID" test ../ios/maestro/smoke.yaml
+      - name: Last screen
+        if: always()
+        run: mkdir -p shots && xcrun simctl io "$UDID" screenshot shots/last.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots

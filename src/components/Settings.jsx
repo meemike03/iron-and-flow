@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { Check, MessageSquareHeart, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
+import { BellRing, Check, MessageSquareHeart, Download, Flame, Palette, Snowflake, Upload, Volume2, VolumeX, Weight } from 'lucide-react'
 import { THEMES } from '../lib/theme'
 import { useAppData } from '../hooks/AppData'
 import { useUI } from '../hooks/ui'
 import { Button, Modal, Segmented } from './ui'
 import FeedbackModal from './Feedback'
 import { PrivacyLink } from './Account'
+import { allowNotifications, isNative } from '../lib/native'
+import { saveBackupFile } from '../lib/backup'
 
 function Row({ icon: Icon, title, sub, children, stacked = false }) {
   if (stacked) {
@@ -34,17 +36,6 @@ function Row({ icon: Icon, title, sub, children, stacked = false }) {
       <div className="ml-auto">{children}</div>
     </div>
   )
-}
-
-export function downloadBackupFile(json) {
-  const blob = new Blob([json], { type: 'application/json' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `iron-and-flow-backup-${new Date().toLocaleDateString('en-CA')}.json`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
 function ThemePicker() {
@@ -101,11 +92,28 @@ export function ThemeModal({ onClose }) {
 
 export default function SettingsModal({ onClose }) {
   const { profile, updateProfile, muted, setMuted, exportData, importData, personalRecords } = useAppData()
-  const { toast } = useUI()
+  const { toast, reminders, setReminders } = useUI()
   const fileRef = useRef(null)
   const [error, setError] = useState(null)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const prCount = Object.keys(personalRecords).length
+
+  const exportBackup = async () => {
+    try {
+      await saveBackupFile(exportData())
+      if (!isNative) toast('Backup saved')
+    } catch {
+      toast("Couldn't save the backup. Try again.")
+    }
+  }
+
+  const turnReminders = async (on) => {
+    if (on && !(await allowNotifications())) {
+      toast('Turn on notifications for Iron & Flow in iPhone Settings first')
+      return
+    }
+    setReminders({ ...reminders, on })
+  }
 
   const onImport = async (e) => {
     const f = e.target.files?.[0]
@@ -151,6 +159,16 @@ export default function SettingsModal({ onClose }) {
             onChange={(v) => setMuted(v === 'off')}
           />
         </Row>
+        {isNative && (
+          <Row icon={BellRing} title="Workout reminders" sub="On days with a planned workout">
+            <div className="flex items-center gap-2">
+              {reminders.on && (
+                <input type="time" aria-label="Reminder time" value={reminders.time} onChange={(e) => e.target.value && setReminders({ ...reminders, time: e.target.value })} className="h-10 rounded-xl bg-slate-800 px-2 text-base text-white ring-1 ring-inset ring-white/10" />
+              )}
+              <Segmented options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} value={reminders.on ? 'on' : 'off'} onChange={(v) => turnReminders(v === 'on')} />
+            </div>
+          </Row>
+        )}
         <Row icon={MessageSquareHeart} title="Send feedback" sub="Ideas, bugs, feature requests">
           <Button size="sm" variant="secondary" onClick={() => setFeedbackOpen(true)}>Write</Button>
         </Row>
@@ -158,7 +176,7 @@ export default function SettingsModal({ onClose }) {
           <p className="font-semibold">Backup &amp; restore</p>
           <p className="mt-0.5 text-xs text-slate-400">A .json file with your calendar, history, custom workouts{prCount ? ` and ${prCount} personal records` : ' and PRs'}.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button size="sm" variant="secondary" icon={Download} onClick={() => { downloadBackupFile(exportData()); toast('Backup saved') }}>Export Data</Button>
+            <Button size="sm" variant="secondary" icon={Download} onClick={exportBackup}>Export Data</Button>
             <Button size="sm" variant="secondary" icon={Upload} onClick={() => fileRef.current?.click()}>Import Data</Button>
           </div>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={onImport} aria-label="Choose a backup file" />

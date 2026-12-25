@@ -6,14 +6,8 @@ import { GOALS, generatePlan } from '../lib/planner'
 import { Button, Modal, Segmented, Select } from './ui'
 import { AccountForm, AccountPanel } from './Account'
 import { useSync } from '../hooks/Sync'
-
-const isStandalone = () => {
-  try {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
-  } catch {
-    return false
-  }
-}
+import { isStandalone } from '../lib/supabase'
+import { saveBackupFile } from '../lib/backup'
 
 export function initials(name) {
   const parts = (name || '').trim().split(/\s+/).filter(Boolean)
@@ -158,18 +152,7 @@ export function ProfileModal({ open, onClose }) {
     }
   }
 
-  const downloadBackup = () => {
-    try {
-      const blob = new Blob([exportData()], { type: 'application/json' })
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = `iron-and-flow-backup-${new Date().toLocaleDateString('en-CA')}.json`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    } catch {
-      copyBackup()
-    }
-  }
+  const downloadBackup = () => saveBackupFile(exportData()).catch(copyBackup)
 
   const restore = () => {
     const err = importData(restoreText.trim())

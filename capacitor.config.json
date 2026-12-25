@@ -1,0 +1,7 @@
+{
+  "appId": "app.vercel.ironandflow",
+  "appName": "Iron & Flow",
+  "webDir": "dist",
+  "backgroundColor": "#0F172A",
+  "ios": { "contentInset": "never" }
+}
