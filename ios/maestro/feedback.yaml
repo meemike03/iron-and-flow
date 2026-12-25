@@ -1,0 +1,25 @@
+# Sends one real feedback message from the iPhone app. Not part of the normal run, because it emails the owner.
+appId: app.vercel.ironandflow
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Skip for now"
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Skip for now"
+- tapOn: "Skip for now"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Write"
+- tapOn: "Write"
+- tapOn: "Your message.*"
+- inputText: "Test from the iPhone app, please ignore"
+- takeScreenshot: 8-feedback
+- tapOn:
+    text: "Send"
+- extendedWaitUntil:
+    visible: "Thanks, it's sent!|Saved, not sent yet"
+    timeout: 40000
+- takeScreenshot: 9-feedback-result
+- assertVisible: "Thanks, it's sent!"

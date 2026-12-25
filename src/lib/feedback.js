@@ -1,6 +1,8 @@
 // In-app feedback, emailed to the app owner through FormSubmit (free, no account; the first message
 // sends a one-time confirmation email to the owner, and until it's clicked every message is refused).
 // Messages that can't be sent are kept on the device and retried when the app opens or comes back online.
+import { postJson } from './native'
+
 export const FEEDBACK_TO = 'mike.kv3@gmail.com'
 
 const KEY = 'ironflow:feedbackQueue'
@@ -21,15 +23,9 @@ async function deliver(body) {
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS)
   try {
-    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(FEEDBACK_TO)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: abort.signal,
-    })
+    const { ok, data } = await postJson(`https://formsubmit.co/ajax/${encodeURIComponent(FEEDBACK_TO)}`, body, { signal: abort.signal, timeout: TIMEOUT_MS })
     // Refusals come back as HTTP 200 with success: "false".
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || 'send-failed')
+    if (!ok || String(data.success) !== 'true') throw new Error(data.message || 'send-failed')
   } finally {
     clearTimeout(timer)
   }

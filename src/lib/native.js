@@ -1,5 +1,5 @@
 // Extras for the App Store app (Capacitor). On the website and in the Google Play app every function here does nothing.
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { addDays, dateKey } from './utils'
 
 export const isNative = Capacitor.isNativePlatform()
@@ -30,6 +30,25 @@ export async function shareBackup(json, fileName) {
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
   const { uri } = await Filesystem.writeFile({ path: fileName, data: json, directory: Directory.Cache, encoding: Encoding.UTF8 })
   await Share.share({ files: [uri] })
+}
+
+/**
+ * JSON POST that resolves to { ok, data }. FormSubmit only accepts messages from our activated web address,
+ * and the App Store app runs from a local one, so there the request goes out natively under the website's name.
+ */
+export async function postJson(url, body, { signal, timeout } = {}) {
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' }
+  if (isNative) {
+    const res = await CapacitorHttp.post({
+      url, data: body, connectTimeout: timeout, readTimeout: timeout,
+      headers: { ...headers, Origin: new URL(WEB_URL).origin, Referer: WEB_URL },
+    })
+    let { data } = res
+    if (typeof data === 'string') { try { data = JSON.parse(data) } catch { data = {} } }
+    return { ok: res.status >= 200 && res.status < 300, data: data || {} }
+  }
+  const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal })
+  return { ok: res.ok, data: await res.json().catch(() => ({})) }
 }
 
 const notifications = async () => (await import('@capacitor/local-notifications')).LocalNotifications

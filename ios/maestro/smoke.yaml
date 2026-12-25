@@ -16,7 +16,7 @@ appId: app.vercel.ironandflow
     element: "Let's go, Alex"
 - tapOn: "Let's go, Alex"
 - extendedWaitUntil:
-    visible: "Quick Generator.*"
+    visible: "Start Workout"
     timeout: 15000
 - waitForAnimationToEnd:
     timeout: 4000

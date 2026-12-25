@@ -42,11 +42,22 @@ jobs:
         run: |
           curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip -o maestro.zip
           unzip -q maestro.zip
-          mkdir -p shots && cd shots
-          MAESTRO_CLI_NO_ANALYTICS=1 ../maestro/bin/maestro --device "$UDID" test ../ios/maestro/smoke.yaml
-      - name: Last screen
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/smoke.yaml
+      # TEMPORARY: one real message, to prove feedback gets through from the iPhone app.
+      - name: Send feedback
         if: always()
-        run: mkdir -p shots && xcrun simctl io "$UDID" screenshot shots/last.png
+        run: maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/feedback.yaml
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun simctl io "$UDID" screenshot shots/last.png
+          find results ~/.maestro/tests -name '*.png' -exec cp -n {} shots/ \;
+          for f in shots/*.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$f" --out small.jpg >/dev/null
+            echo "IMG $(basename "$f") $(base64 -i small.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
