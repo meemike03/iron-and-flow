@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Support · Iron &amp; Flow</title>
+<style>body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:680px;margin:0 auto;padding:32px 20px;background:#020617;color:#e2e8f0}h1,h2{color:#fff}a{color:#34d399}label{display:block;font-weight:600;margin-bottom:6px}input,textarea{box-sizing:border-box;width:100%;height:48px;padding:0 12px;margin-bottom:14px;font:inherit;color:#fff;background:#1e293b;border:1px solid #475569;border-radius:12px}textarea{height:140px;padding:12px;resize:vertical}button{width:100%;height:48px;font:inherit;font-weight:700;color:#020617;background:#34d399;border:0;border-radius:12px;cursor:pointer}button:disabled{opacity:.6}:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}</style></head>
+<body>
+<h1>Iron &amp; Flow support</h1>
+<p>Found a bug, or need help with the app? Send a message and we'll reply by email.</p>
+<form id="ask">
+<label for="email">Your email address</label>
+<input id="email" name="email" type="email" autocomplete="email" required>
+<label for="message">What do you need help with?</label>
+<textarea id="message" name="message" required maxlength="3000"></textarea>
+<button type="submit">Send message</button>
+<p id="msg" role="status"></p>
+</form>
+<h2>Common questions</h2>
+<p><b>How do I keep my workouts when I change phones?</b> Create an account in your profile, then log in on the new phone.</p>
+<p><b>I signed up with Google. How do I log in on the iPhone app?</b> Choose Log in, enter the same email and tap Forgot password to set a password.</p>
+<p><b>How do I delete my account?</b> See <a href="./delete-account.html">how to delete your account</a>.</p>
+<p><a href="./privacy.html">Privacy policy</a> · <a href="./">Back to Iron &amp; Flow</a></p>
+<script>
+document.getElementById('ask').addEventListener('submit', function (e) {
+  e.preventDefault()
+  var form = e.target, button = form.querySelector('button'), msg = document.getElementById('msg')
+  var email = form.email.value.trim(), text = form.message.value.trim()
+  button.disabled = true
+  msg.textContent = 'Sending…'
+  fetch('https://formsubmit.co/ajax/mike.kv3@gmail.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ _subject: 'IRON & FLOW: support request', _captcha: 'false', Message: text, 'Reply to': email, _replyto: email }),
+  }).then(function (r) { return r.json().then(function (d) { if (!r.ok || String(d.success) === 'false') throw new Error() }) })
+    .then(function () { msg.textContent = "Message sent. We'll reply by email."; form.reset() })
+    .catch(function () { msg.textContent = "That didn't send. Check your connection and try again." })
+    .then(function () { button.disabled = false })
+})
+</script>
+</body></html>
