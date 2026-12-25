@@ -51,18 +51,24 @@ export async function postJson(url, body, { signal, timeout } = {}) {
   return { ok: res.ok, data: await res.json().catch(() => ({})) }
 }
 
-const notifications = async () => (await import('@capacitor/local-notifications')).LocalNotifications
+// Hand back the module, never the plugin itself: a promise that resolves to a Capacitor plugin hangs,
+// because the plugin answers to every method name, `then` included.
+const loadNotifications = () => import('@capacitor/local-notifications')
 
 /** Asks once; after that it just reports what the person chose. */
 export async function allowNotifications() {
   if (!isNative) return false
-  try { return (await (await notifications()).requestPermissions()).display === 'granted' } catch { return false }
+  try {
+    const { LocalNotifications } = await loadNotifications()
+    return (await LocalNotifications.requestPermissions()).display === 'granted'
+  } catch { return false }
 }
 
 export async function scheduleRestAlert(seconds, body) {
   if (!isNative || seconds < 1) return
   try {
-    await (await notifications()).schedule({
+    const { LocalNotifications } = await loadNotifications()
+    await LocalNotifications.schedule({
       notifications: [{ id: REST_ID, title: 'Rest is over', body, schedule: { at: new Date(Date.now() + seconds * 1000) } }],
     })
   } catch { /* not allowed */ }
@@ -70,7 +76,10 @@ export async function scheduleRestAlert(seconds, body) {
 
 export async function cancelRestAlert() {
   if (!isNative) return
-  try { await (await notifications()).cancel({ notifications: [{ id: REST_ID }] }) } catch { /* none waiting */ }
+  try {
+    const { LocalNotifications } = await loadNotifications()
+    await LocalNotifications.cancel({ notifications: [{ id: REST_ID }] })
+  } catch { /* none waiting */ }
 }
 
 /** One reminder for each upcoming day that still has a workout planned. `time` is "HH:MM". */
@@ -94,9 +103,9 @@ let queue = Promise.resolve()
 export function setReminders(list) {
   if (!isNative) return
   queue = queue.then(async () => {
-    const api = await notifications()
-    const old = (await api.getPending()).notifications.filter((n) => n.id !== REST_ID).map(({ id }) => ({ id }))
-    if (old.length) await api.cancel({ notifications: old })
-    if (list.length) await api.schedule({ notifications: list })
+    const { LocalNotifications } = await loadNotifications()
+    const old = (await LocalNotifications.getPending()).notifications.filter((n) => n.id !== REST_ID).map(({ id }) => ({ id }))
+    if (old.length) await LocalNotifications.cancel({ notifications: old })
+    if (list.length) await LocalNotifications.schedule({ notifications: list })
   }).catch(quiet)
 }

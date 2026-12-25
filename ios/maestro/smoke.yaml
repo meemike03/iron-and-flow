@@ -18,8 +18,9 @@ appId: app.vercel.ironandflow
 - extendedWaitUntil:
     visible: "Start Workout"
     timeout: 15000
-- waitForAnimationToEnd:
-    timeout: 4000
+- extendedWaitUntil:
+    notVisible: "Your 4-week plan is on the calendar"
+    timeout: 8000
 - takeScreenshot: 1-home
 - tapOn: "Calendar"
 - waitForAnimationToEnd:
@@ -40,6 +41,12 @@ appId: app.vercel.ironandflow
 - tapOn:
     text: "On"
     rightOf: "Workout reminders"
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Reminder time"
+    timeout: 5000
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: 5-reminders

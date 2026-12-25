@@ -84,6 +84,7 @@ export function Onboarding() {
 
   const finish = (skip = false) => {
     updateProfile({ ...(skip ? {} : draft), onboarded: true })
+    window.scrollTo(0, 0) // the page behind can scroll while the keyboard is open
     if (!skip && makePlan) {
       applyPlan(generatePlan({ goal: draft.goal, daysPerWeek: draft.daysPerWeek, level: draft.level, warmup: draft.warmupStyle || 'regular', stretch: draft.stretchStyle || 'regular' }))
       toast('Your 4-week plan is on the calendar')
