@@ -1,3 +1,5 @@
+import { matchStatusBar } from './native'
+
 // 16 app themes (8 dark, 8 light). Colors here drive the picker swatches; the real styling lives in index.css (html[data-theme]).
 export const THEMES = [
   { id: 'obsidian', name: 'Obsidian Slate', bg: '#0F172A', card: '#1E293B', accent: '#10B981', text: '#F1F5F9' },
@@ -36,5 +38,6 @@ export function applyTheme(id) {
   const t = THEMES.find((x) => x.id === id) || THEMES[0]
   document.documentElement.dataset.theme = t.id
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.bg)
+  matchStatusBar(t.light)
   try { localStorage.setItem(THEME_KEY, t.id) } catch { /* storage blocked */ }
 }

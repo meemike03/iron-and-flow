@@ -6,14 +6,8 @@ import { GOALS, generatePlan } from '../lib/planner'
 import { Button, Modal, Segmented, Select } from './ui'
 import { AccountForm, AccountPanel } from './Account'
 import { useSync } from '../hooks/Sync'
-
-const isStandalone = () => {
-  try {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
-  } catch {
-    return false
-  }
-}
+import { isStandalone } from '../lib/supabase'
+import { saveBackupFile } from '../lib/backup'
 
 export function initials(name) {
   const parts = (name || '').trim().split(/\s+/).filter(Boolean)
@@ -54,6 +48,8 @@ function ProfileFields({ draft, setDraft }) {
           id="profile-name"
           value={draft.name}
           onChange={(e) => set('name')(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+          enterKeyHint="done"
           placeholder="What should we call you?"
           maxLength={30}
           autoComplete="given-name"
@@ -88,6 +84,7 @@ export function Onboarding() {
 
   const finish = (skip = false) => {
     updateProfile({ ...(skip ? {} : draft), onboarded: true })
+    window.scrollTo(0, 0) // the page behind can scroll while the keyboard is open
     if (!skip && makePlan) {
       applyPlan(generatePlan({ goal: draft.goal, daysPerWeek: draft.daysPerWeek, level: draft.level, warmup: draft.warmupStyle || 'regular', stretch: draft.stretchStyle || 'regular' }))
       toast('Your 4-week plan is on the calendar')
@@ -158,18 +155,7 @@ export function ProfileModal({ open, onClose }) {
     }
   }
 
-  const downloadBackup = () => {
-    try {
-      const blob = new Blob([exportData()], { type: 'application/json' })
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = `iron-and-flow-backup-${new Date().toLocaleDateString('en-CA')}.json`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-    } catch {
-      copyBackup()
-    }
-  }
+  const downloadBackup = () => saveBackupFile(exportData()).catch(copyBackup)
 
   const restore = () => {
     const err = importData(restoreText.trim())

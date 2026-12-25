@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import { isNative } from './lib/native'
 
 const params = new URLSearchParams(window.location.search)
 const handoff = params.get('handoff')
@@ -53,7 +54,7 @@ if (recovery) {
 }
 
 // Offline support when installed to the home screen. Skipped where service workers aren't allowed.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   // Home-screen apps resume instead of reloading, so check for a new version whenever the app comes back,
   // and switch to it right away (unless a workout is in progress; then on the next resume).
   const hadController = !!navigator.serviceWorker.controller

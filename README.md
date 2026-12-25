@@ -19,3 +19,4 @@ npm run build    # production build in dist/
 - `src/views/` – Dashboard, Workouts, Calendar, Builder, Warmups & Stretches
 - `src/components/Player.jsx` – active workout player with rest and countdown timers
 - `src/lib/planner.js` – 4-week auto-plan generator
+- `android/` – the Google Play app, see [android/README.md](android/README.md)

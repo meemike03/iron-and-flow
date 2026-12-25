@@ -18,6 +18,7 @@ import SettingsModal, { ThemeModal } from './components/Settings'
 import InstallBanner from './components/InstallBanner'
 import { readSession } from './lib/session'
 import { applyTheme, readTheme } from './lib/theme'
+import { useReminders } from './hooks/useNative'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
@@ -74,6 +75,7 @@ function Shell() {
 
   const [theme, setThemeState] = useState(readTheme)
   useEffect(() => { applyTheme(theme) }, [theme])
+  const [reminders, setReminders] = useReminders()
 
   const goTo = useCallback((id, params = {}) => {
     setTab(id)
@@ -95,6 +97,7 @@ function Shell() {
     openProfile: () => setProfileOpen(true),
     openSettings: () => setSettingsOpen(true),
     theme, setTheme: setThemeState,
+    reminders, setReminders,
   }
 
   return (

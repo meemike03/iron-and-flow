@@ -1,0 +1,73 @@
+# Walks through the iPhone app the way a new user would, and takes the App Store screenshots.
+appId: app.vercel.ironandflow
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "Welcome to.*"
+    timeout: 60000
+- takeScreenshot: 0-welcome
+- tapOn: "What should we call you?"
+- inputText: "Alex"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Let's go, Alex"
+- tapOn: "Let's go, Alex"
+- extendedWaitUntil:
+    visible: "Start Workout"
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible: "Your 4-week plan is on the calendar"
+    timeout: 8000
+- takeScreenshot: 1-home
+- tapOn: "Calendar"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 2-calendar
+- tapOn: "Workouts"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 3-workouts
+- tapOn: "Timer"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 4-timer
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Workout reminders"
+    timeout: 5000
+- tapOn:
+    text: "On"
+    rightOf: "Workout reminders"
+- tapOn:
+    text: "Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Reminder time"
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 5-reminders
+- tapOn: "Close"
+- tapOn: "Home"
+- tapOn: "Quick Generator[\\s\\S]*"
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 6-quick-generator
+- tapOn: "Close"
+- tapOn: "Start Workout"
+- tapOn: "Off"
+- tapOn: "Let's go"
+- tapOn: "Complete set 1"
+- extendedWaitUntil:
+    visible: "Next: .*"
+    timeout: 5000
+- takeScreenshot: 7-rest-timer
+# Leave the app: iOS has to announce the end of the rest.
+- pressKey: Home
+- extendedWaitUntil:
+    visible: "[\\s\\S]*Rest is over[\\s\\S]*"
+    timeout: 150000
+- takeScreenshot: 8-rest-alert

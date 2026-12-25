@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Cloud, CloudOff, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useSync } from '../hooks/Sync'
 import { Button, Segmented } from './ui'
+import { WEB_URL, isNative } from '../lib/native'
 
 function ago(d) {
   if (!d) return 'not yet'
@@ -13,7 +14,7 @@ function ago(d) {
 }
 
 export function PrivacyLink({ className = '' }) {
-  return <a href="./privacy.html" target="_blank" rel="noreferrer" className={`font-semibold text-cyan-300 hover:text-cyan-200 ${className}`}>Privacy policy</a>
+  return <a href={isNative ? `${WEB_URL}privacy.html` : './privacy.html'} target="_blank" rel="noreferrer" className={`font-semibold text-cyan-300 hover:text-cyan-200 ${className}`}>Privacy policy</a>
 }
 
 const input = 'h-12 w-full rounded-xl bg-slate-800 px-3 text-base text-white ring-1 ring-inset ring-white/10 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400'
@@ -71,6 +72,7 @@ export function AccountForm({ initialMode = 'signup', onDone }) {
       <input id="account-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} placeholder={mode === 'signup' ? 'Choose a password (6+ characters)' : 'Password'} value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
       {msg && <p className={`text-sm ${msg.type === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{msg.text}</p>}
       <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}</Button>
+      {isNative && mode === 'login' && <p className="text-center text-xs text-slate-400">Signed up with Google? Enter that email and tap Forgot password to set a password.</p>}
       {mode === 'login' && <button type="button" onClick={forgot} className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">Forgot password?</button>}
       {mode === 'signup' && <p className="text-center text-xs text-slate-400">We only use your email to sign you in. <PrivacyLink /></p>}
     </form>

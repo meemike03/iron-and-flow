@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { adoptExistingLogin } from './owner'
+import { isNative } from './native'
 
 // Public client values (safe to ship in the app). Row Level Security keeps each user's data private.
 export const SUPABASE_URL = 'https://oqaageepcayqvbvqynxd.supabase.co'
@@ -39,7 +40,7 @@ export async function setNewPassword(tokens, password) {
 
 /** True when running as an installed home-screen app. */
 export const isStandalone = () =>
-  window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
+  isNative || window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
 
 // iPhone home-screen apps finish Google sign-in in a Safari sheet that can't pass the session back.
 // The sheet drops the one-time code here, and the app picks it up and finishes sign-in itself.
