@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: xcode-27
+    runs-on: macos-26 # GitHub often has no free xcode-27 machine; Xcode 26 is also what the App Store asks for
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
