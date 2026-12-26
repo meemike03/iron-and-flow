@@ -7,6 +7,7 @@ export const WEB_URL = 'https://ironandflow.vercel.app/'
 
 const REST_ID = 1
 const REMINDER_DAYS = 28
+const SOUND = 'default' // no file has this name, so iOS plays its standard sound; leave it out and alerts are silent
 const quiet = () => {}
 
 /** 'tap' for a ticked set, 'done' for a timer that ran out. */
@@ -69,7 +70,7 @@ export async function scheduleRestAlert(seconds, body) {
   try {
     const { LocalNotifications } = await loadNotifications()
     await LocalNotifications.schedule({
-      notifications: [{ id: REST_ID, title: 'Rest is over', body, schedule: { at: new Date(Date.now() + seconds * 1000) } }],
+      notifications: [{ id: REST_ID, title: 'Rest is over', body, sound: SOUND, schedule: { at: new Date(Date.now() + seconds * 1000) } }],
     })
   } catch { /* not allowed */ }
 }
@@ -93,7 +94,7 @@ export function buildReminders({ schedule, getWorkout, time, now = new Date() })
     const key = dateKey(day)
     const planned = (schedule[key] || []).find((e) => e.type === 'workout' && e.status !== 'done')
     const workout = planned && getWorkout(planned.workoutId)
-    if (workout) out.push({ id: Number(key.replaceAll('-', '')), title: "Today's workout", body: workout.title, schedule: { at } })
+    if (workout) out.push({ id: Number(key.replaceAll('-', '')), title: "Today's workout", body: workout.title, sound: SOUND, schedule: { at } })
   }
   return out
 }

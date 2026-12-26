@@ -4,7 +4,7 @@ appId: app.vercel.ironandflow
 - launchApp:
     clearState: true
     permissions:
-      notifications: allow
+      notifications: unset # so iOS asks, like it does for a real person
 - extendedWaitUntil:
     visible: "Welcome to.*"
     timeout: 60000
@@ -41,15 +41,15 @@ appId: app.vercel.ironandflow
 - tapOn:
     text: "On"
     rightOf: "Workout reminders"
+    below: "3-2-1 countdown and finish chime"
+- takeScreenshot: 5-asking
 - tapOn:
     text: "Allow"
     optional: true
-- extendedWaitUntil:
-    visible: "Reminder time"
-    timeout: 5000
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: 5-reminders
+- assertVisible: "Reminder time"
 - tapOn: "Close"
 - tapOn: "Home"
 - tapOn: "Quick Generator[\\s\\S]*"
@@ -57,17 +57,3 @@ appId: app.vercel.ironandflow
     timeout: 2000
 - takeScreenshot: 6-quick-generator
 - tapOn: "Close"
-- tapOn: "Start Workout"
-- tapOn: "Off"
-- tapOn: "Let's go"
-- tapOn: "Complete set 1"
-- extendedWaitUntil:
-    visible: "Next: .*"
-    timeout: 5000
-- takeScreenshot: 7-rest-timer
-# Leave the app: iOS has to announce the end of the rest.
-- pressKey: Home
-- extendedWaitUntil:
-    visible: "[\\s\\S]*Rest is over[\\s\\S]*"
-    timeout: 150000
-- takeScreenshot: 8-rest-alert

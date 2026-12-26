@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: xcode-27
+    runs-on: macos-26 # GitHub often has no free xcode-27 machine; Xcode 26 is also what the App Store asks for
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,9 @@ jobs:
           xcodebuild -version
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+            -derivedDataPath build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- -quiet
+          # iOS refuses notifications from an app with no signature, so make sure it got one.
+          codesign -dv build/Build/Products/Release-iphonesimulator/App.app
       - name: Start an iPhone
         run: |
           xcrun simctl list devices available | grep iPhone
@@ -44,6 +46,14 @@ jobs:
           unzip -q maestro.zip
           export MAESTRO_CLI_NO_ANALYTICS=1
           maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/smoke.yaml
+      - name: Rest alert
+        if: always()
+        run: maestro/bin/maestro --device "$UDID" test --test-output-dir results ios/maestro/rest-alert.yaml
+      - name: What iOS said about notifications
+        if: failure()
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact \
+            --predicate 'eventMessage CONTAINS "app.vercel.ironandflow" AND (subsystem BEGINSWITH "com.apple.UserNotifications" OR process == "usernotificationsd")' | cut -c1-400 | tail -80
       - name: Collect screenshots
         if: always()
         run: |
