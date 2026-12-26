@@ -1,0 +1,69 @@
+name: Send to App Store
+
+# Run by hand from the Actions tab to send a build to App Store Connect (it shows up under TestFlight).
+# Needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the text of the .p8 file).
+# The key must have the Admin role, so Apple can make the signing certificate for us.
+# On pull requests it only checks that the real iPhone build works, and sends nothing.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['ios/**', 'package-lock.json', 'capacitor.config.json', '.github/workflows/app-store.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run ios
+      - name: Build for real iPhones
+        # Left unsigned on purpose: signing happens at upload, which doesn't need a registered test iPhone.
+        run: |
+          xcodebuild -version
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Check the build
+        run: |
+          APP=build/App.xcarchive/Products/Applications/App.app
+          for key in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion DTSDKName MinimumOSVersion CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName; do
+            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Info.plist")"
+          done
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/public/index.html"
+          lipo -archs "$APP/App"
+          du -sh "$APP"
+      - name: Sign and send to App Store Connect
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
+            [ -n "${!name}" ] || { echo "::error::The secret for $name is missing"; exit 1; }
+          done
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; printf '%s\n' "$KEY_P8" > "$KEY")
+          plutil -create xml1 export.plist
+          plutil -insert method -string app-store-connect export.plist
+          plutil -insert destination -string upload export.plist
+          plutil -insert signingStyle -string automatic export.plist
+          plutil -insert teamID -string "$TEAM_ID" export.plist
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist export.plist \
+            -exportPath build/export -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
